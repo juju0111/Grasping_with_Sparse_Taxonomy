@@ -1,0 +1,287 @@
+{
+ "kind": "sine_real",
+ "sine": {
+  "duration": 12.0,
+  "ramp_s": 1.0,
+  "dt": 0.01,
+  "wait_s": 0.2,
+  "total": 12.399999999999999,
+  "specs": [
+   {
+    "name": "head_joint2",
+    "idx": 2,
+    "center": 0.0,
+    "amp": 0.091,
+    "period": 0.6,
+    "phase_deg": 0.0
+   }
+  ],
+  "hold": [
+   [
+    0,
+    -0.1
+   ],
+   [
+    1,
+    0.25
+   ],
+   [
+    3,
+    1.33
+   ],
+   [
+    4,
+    -0.0
+   ],
+   [
+    5,
+    -0.0
+   ],
+   [
+    6,
+    -1.96
+   ],
+   [
+    7,
+    -0.0
+   ],
+   [
+    8,
+    -0.93
+   ],
+   [
+    9,
+    -0.0
+   ],
+   [
+    30,
+    1.33
+   ],
+   [
+    31,
+    0.0
+   ],
+   [
+    32,
+    0.0
+   ],
+   [
+    33,
+    -1.96
+   ],
+   [
+    34,
+    0.0
+   ],
+   [
+    35,
+    -0.93
+   ],
+   [
+    36,
+    0.0
+   ]
+  ]
+ },
+ "opts": {
+  "vmax": 2.0,
+  "vmax_slide": 0.05,
+  "approach_vmax": 0.1,
+  "sim_delay": true,
+  "record_sim": false,
+  "sim_speed": 4,
+  "record_real": true,
+  "preset": {
+   "index": 12,
+   "name": "single_home_H2_c+0.00_T0.6",
+   "base": "home",
+   "file": "/home/jjuju/juhan_ws/ri_motion_v5/project/sysid_for_sim2real/config/sine_presets_fast_head.yaml",
+   "hold_n": 16
+  },
+  "leash": 0.4
+ },
+ "robot_ip": "192.168.6.2",
+ "state_port": 5560,
+ "cmd_port": 5561,
+ "control_dt": 0.02,
+ "record_tactile": true,
+ "replay_groups": [
+  "lift",
+  "head",
+  "arm",
+  "finger"
+ ],
+ "phase_codes": [
+  "idle",
+  "approach",
+  "settle",
+  "replay",
+  "done",
+  "aborted"
+ ],
+ "mode_code": {
+  "IDLE": 0,
+  "SIM": 1,
+  "REAL": 2
+ },
+ "settle_tol": 0.01,
+ "leash": 0.4,
+ "approach_min_s": 5.0,
+ "sim_check": {
+  "worst_pen": 0.0,
+  "fit": [
+   {
+    "joint": "head_joint2",
+    "gain": 0.7859409029510388,
+    "phase_deg": 82.48002089411848,
+    "delay_ms": 137.46670149019747,
+    "amp_cmd": 0.0908570396859199,
+    "amp_enc": 0.07140826381021026,
+    "resid_rms": 0.002502651869737776
+   }
+  ]
+ },
+ "result": {
+  "phase": "done",
+  "msg": "done (rate-limited 0 ticks, leash 0, slow-joint wait 0.0 s)",
+  "speed": 0.999587698230099,
+  "n_dt_clamped": 0,
+  "worst_pen": null,
+  "sim_realtime": null
+ },
+ "rx_stats": {
+  "n": 28993,
+  "n_new": 28380,
+  "dup_frac": 0.02114303452557509,
+  "recv_hz": 100.13729066553267,
+  "meas_hz": 96.51708748982757,
+  "offset": 0.0025742053985595703,
+  "n_err": 0,
+  "lat_med_ms": 4.107356071472168,
+  "lat_p95_ms": 11.531007289886471
+ },
+ "stamp": "20261124_152105_real_presets_fast_head_p012",
+ "prefix": "episode_sine",
+ "t_start": 1795501265.0465934,
+ "t_stop": 1795501282.765458,
+ "streams": {
+  "tick": {
+   "n": 809,
+   "rate_hz": 45.61315642092033,
+   "elapsed_s": 17.714187383651733,
+   "n_drop": 0,
+   "fields": {
+    "q_cmd": {
+     "shape": [
+      57
+     ],
+     "dtype": "float64"
+    },
+    "sent": {
+     "shape": [],
+     "dtype": "bool"
+    },
+    "mode": {
+     "shape": [],
+     "dtype": "int64"
+    },
+    "q_real": {
+     "shape": [
+      57
+     ],
+     "dtype": "float64"
+    },
+    "real_age": {
+     "shape": [],
+     "dtype": "float64"
+    },
+    "real_stamp": {
+     "shape": [],
+     "dtype": "float64"
+    },
+    "q_sim": {
+     "shape": [
+      57
+     ],
+     "dtype": "float64"
+    },
+    "ctrl": {
+     "shape": [
+      63
+     ],
+     "dtype": "float64"
+    },
+    "phase": {
+     "shape": [],
+     "dtype": "int64"
+    },
+    "t_sig": {
+     "shape": [],
+     "dtype": "float64"
+    },
+    "dt": {
+     "shape": [],
+     "dtype": "float64"
+    }
+   }
+  },
+  "robot": {
+   "n": 1772,
+   "rate_hz": 100.00273541308232,
+   "elapsed_s": 17.70951557159424,
+   "n_drop": 0,
+   "fields": {
+    "stamp": {
+     "shape": [],
+     "dtype": "float64"
+    },
+    "new": {
+     "shape": [],
+     "dtype": "bool"
+    },
+    "q": {
+     "shape": [
+      57
+     ],
+     "dtype": "float64"
+    },
+    "pressure": {
+     "shape": [
+      2,
+      5,
+      9
+     ],
+     "dtype": "float64"
+    },
+    "effort": {
+     "shape": [
+      57
+     ],
+     "dtype": "float64"
+    }
+   }
+  }
+ },
+ "n_events": 0,
+ "saved_local": "2026-11-24T15:21:22",
+ "sine_analysis": {
+  "source": "encoder (stamp)",
+  "steady": [
+   1.2,
+   11.2
+  ],
+  "joints": [
+   {
+    "joint": "head_joint2",
+    "period": 0.6,
+    "amp": 0.091,
+    "gain": 0.9110325800744632,
+    "phase_deg": 94.9159108528773,
+    "delay_ms": 158.1931847547955,
+    "amp_cmd": 0.09096796431517812,
+    "amp_enc": 0.08287477923417842,
+    "resid_rms": 0.0023079819744047637
+   }
+  ]
+ }
+}
