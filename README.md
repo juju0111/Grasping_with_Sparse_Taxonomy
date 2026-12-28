@@ -110,14 +110,17 @@ with `scripts/make_taxonomy_grid.py` (see [docs/EVAL.md](docs/EVAL.md)).
 The same task with the hand mounted on a 7-DoF arm: the policy commands the wrist pose, a
 batched IK turns it into arm joint targets, and the arm and hand run on **system-identified**
 actuation (armature, friction, gains and command delay fitted to recordings of the real robot,
-see [docs/SYSID.md](docs/SYSID.md)). Simulation rollout of an arm teacher on the ROBOTIS
-FFW-SH5 — six worlds, six objects, each with a different commanded grasp:
+see [docs/SYSID.md](docs/SYSID.md)). Closed-loop simulation rollouts of an arm student policy on
+the full ROBOTIS FFW-SH5 model at a lab table: twelve objects, each with a commanded grasp type
+(top right of the tile). The clip shows successful episodes only; over all 72 rollouts of these
+twelve objects (three grasp types, two positions each) the object was lifted in 64:
 
-<p align="center"><img src="docs/media/robotis_sh5_arm.webp" width="900" alt="SH5 hand on the FFW arm grasping and lifting six objects"/></p>
+<p align="center"><img src="docs/media/robotis_sh5_arm_lab.webp" width="900" alt="SH5 hand on the FFW arm grasping and lifting twelve different objects"/></p>
 
-Setup, configs and validation numbers: [docs/ARM.md](docs/ARM.md). No arm checkpoint is bundled;
-the clip was rendered with `scripts/render_rollout.py --no-palm-view` from a policy trained with
-`grasping_policy_teacher_arm.yaml`'s recipe.
+Setup, configs and validation numbers: [docs/ARM.md](docs/ARM.md). No arm checkpoint is bundled,
+and the scene and control loop used for this clip belong to the deployment stack, which is not
+part of this repository; inside the repository, `scripts/render_rollout.py --no-palm-view`
+renders rollouts of a policy trained with `grasping_policy_teacher_arm.yaml`'s recipe.
 
 **It also runs on the real robot.** A grasping policy trained on the system-identified FFW-SH5
 model drives the real arm and hand: the simulation on the left mirrors the robot's state while
