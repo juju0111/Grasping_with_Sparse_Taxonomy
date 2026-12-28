@@ -204,7 +204,7 @@ Grasping_with_Sparse_Taxonomy/
 │   └── training/     # orchestrator (GPU scene), SubEnvHandler/BaseRLEnv, PPO, builders, checkpoint, evaluation
 │       └── rl_envs/  # grasping_core.py · grasping_teacher.py · grasping_student.py · grasping_kernels/
 ├── pretrained/       # bundled checkpoints
-└── scripts/          # train.py · distill.py · evaluate.py · eval_success.py · render_rollout.py · sysid.py · sysid_collect_sim.py · …
+└── scripts/          # train.py · distill.py · evaluate.py · eval_success.py · render_rollout.py · sysid.py · sysid_collect.py · sysid_collect_sim.py · …
 ```
 
 ## :bulb: How it works, briefly

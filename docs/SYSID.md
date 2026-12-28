@@ -10,10 +10,12 @@ robot-specific lives in one YAML file.
 
 | | |
 |---|---|
-| `grit/sysid/` | library: reduced model, episode loading, fit, diagnostics, MJCF write-back, excitation, recorder, replay controller |
+| `grit/sysid/` | library: reduced model, episode loading, fit, diagnostics, MJCF write-back, excitation, recorder, replay controller, collection loop |
 | `scripts/sysid.py` | identify joint groups, or write a result into an MJCF |
-| `scripts/sysid_collect_sim.py` | record excitation episodes on a simulated robot (hardware-free end-to-end check, template for a real collection loop) |
-| `config/sysid/ffw_sh5.yaml` | robot description for identification (example: FFW-SH5) |
+| `scripts/sysid_collect.py` | record excitation episodes on your robot, through a small robot class you provide (`scripts/sysid_robot_example.py` is the template) |
+| `scripts/sysid_collect_sim.py` | record excitation episodes on a simulated robot with hidden parameters (hardware-free end-to-end check) |
+| `config/sysid/ffw_sh5.yaml` | robot description for identification (FFW-SH5, real data) |
+| `config/sysid/allegro.yaml` | second, minimal robot description (Allegro hand, simulated data) — the one to copy for a new robot |
 | `data/real_robot/sine/` | 102 sine-excitation episodes recorded on the real FFW-SH5 |
 
 Requires MuJoCo 4.x with the `sysid` extra — `requirements.txt` installs `mujoco[sysid]`.
@@ -136,9 +138,128 @@ delay and encoder noise, through the same excitation program, replay controller 
 real collection uses. The second identifies them and prints the hidden values (`truth.json`)
 next to the result.
 
+## How the FFW-SH5 data was collected
+
+Every episode in `data/real_robot/sine/` is one sine test on the real robot:
+
+1. **Presets.** A generator wrote a list of sine tests beforehand — which joints, around which
+   centre, with which amplitude, period and phase — on four base poses (`home`, `fwd`, `abd`,
+   `low`), and checked each in simulation for self-collision clearance and peak joint speed. The
+   preset an episode came from is in its json (`opts.preset`).
+2. **Approach.** From wherever the robot is, the command moves to the start pose by a smoothstep
+   interpolation (peak joint speed 0.1 rad/s, at least 5 s). Interpolation time stops while the
+   robot lags behind.
+3. **Settle.** The start pose is held until the measurement is within 0.01 rad of it.
+4. **Replay.** The sine is played: 0.2 s of hold, then the sine with a 1 s smooth fade-in and
+   fade-out. Joints that are not excited are held at the base pose. Every tick the command passes
+   a per-joint rate limit (2 rad/s, lift 0.05 m/s) and a leash (the command may lead the
+   measurement by at most 0.4 rad).
+5. **Record.** Two streams are stored with their own time stamps: `tick` (one row per command
+   tick) and `robot` (one row per state message received). The episode ends as `done` or
+   `aborted`; identification reads `done` episodes only.
+
+The speeds and margins above are those of 92 of the 102 episodes; the other ten used a 1 rad/s
+rate limit and a 0.2 rad leash. Each episode's json holds the values it was recorded with.
+
+Numbers of the shipped set: 102 episodes; sine sections of 12–27 s; 14 periods from 0.6 s to
+6 s; amplitudes from 3.5 mm (lift) to 0.39 rad; one joint excited in 57 episodes, two in 33,
+three in 11, seven in 1; joints: lift, 2 head, 7 + 7 arm (no finger episodes). State messages
+were recorded at 100 Hz (about 88 % of them carry a new measurement). The command loop was
+set to 50 Hz; the measured median command period during replay is 19 ms over the set, between
+16 and 63 ms for single episodes — which is why the fit uses the recorded command times, not a
+nominal rate.
+
+## Episode files
+
+One episode = `<prefix>_<stamp>.npz` (time series) + `<prefix>_<stamp>.json` (settings and
+outcome). `grit.sysid.recorder.EpisodeRecorder` writes both.
+
+**npz.** Keys are `<stream>/<field>`; every joint array has one column per entry of
+`joint_names`.
+
+| key | content | needed |
+|---|---|---|
+| `joint_names` | names of the columns of every joint array | yes |
+| `tick/t`, `tick/q_cmd` | command stream: time [s], commanded positions `(N, nj)` | yes |
+| `robot/t`, `robot/q` | measurement stream: receive time [s], measured positions `(M, nj)` | yes |
+| `tick/sent`, `tick/phase` | command was actually sent; phase code (index into `phase_codes`) | optional |
+| `robot/new` | row is a new measurement (not a repeated state message) | optional |
+| anything else | ignored by the fit (the FFW-SH5 files also hold `robot/stamp`, `robot/effort`, `robot/pressure`, `tick/q_real`, `tick/q_sim`, `tick/ctrl`, …) | no |
+
+The two streams share one time base but not their sample times or rates.
+
+**json.** The side-car of an episode recorded with `scripts/sysid_collect.py`:
+
+```json
+{
+  "kind": "sine_real",
+  "group": "index",
+  "robot": "my_robot.py:MyRobot",
+  "sine": {
+    "duration": 12.0, "ramp_s": 1.0, "dt": 0.01, "wait_s": 0.2, "total": 12.4,
+    "specs": [{"name": "rh_ffj1", "idx": 1, "center": 0.8, "amp": 0.15, "period": 1.0, "phase_deg": 0.0}],
+    "hold": []
+  },
+  "opts": {"preset": {"name": "single_rh_ffj1"}, "vmax": 2.0, "approach_vmax": 0.1},
+  "control_dt": 0.02, "settle_tol": 0.01, "leash": 0.4, "approach_min_s": 5.0,
+  "phase_codes": ["idle", "approach", "settle", "replay", "done", "aborted"],
+  "result": {"phase": "done", "msg": "done (rate-limited 0 ticks, leash 0, slow-joint wait 0.0 s)"},
+  "stamp": "rh_ffj1_T1p00", "prefix": "episode_sine", "t_start": 0.0, "t_stop": 0.0,
+  "streams": {"tick":  {"n": 386, "rate_hz": 50.0,  "fields": {"q_cmd": {"shape": [4], "dtype": "float64"}}},
+              "robot": {"n": 772, "rate_hz": 100.0, "fields": {"q": {"shape": [4], "dtype": "float64"}}}}
+}
+```
+
+| key | meaning | read by `scripts/sysid.py` |
+|---|---|---|
+| `kind` | what the episode is (`sine_real`, `sine_sim`, …); `--kind` / `data.kind` filters on it | yes |
+| `sine.specs` | excited joints: name, column index, centre, amplitude, period [s], phase | yes — which joints an episode excites, `--val-period` |
+| `result.phase` | `done` or `aborted` | yes — only `done` episodes are used |
+| `opts.preset.name` | name of the test | yes |
+| `sine.duration`, `ramp_s`, `wait_s`, `hold` | length, fade time, initial hold, joints held `[index, value]` | no |
+| `control_dt`, `settle_tol`, `leash`, `approach_min_s`, `opts.*` | settings of the collection loop | no |
+| `streams` | rows, mean rate and field shapes of each stream | no |
+| `stamp`, `prefix`, `t_start`, `t_stop` | file identity and wall-clock times | no |
+
+The FFW-SH5 files carry more record-keeping keys from the lab's collection tool, none of them
+read here: `sim_check` (pre-flight simulation of the test), `rx_stats` (receive rate, duplicates,
+latency), `sine_analysis` (gain, phase and delay of each excited joint, fitted right after
+recording), connection settings, `mode_code`. Without a json the npz can still be used through
+`grit.sysid.data.episode_from_arrays`.
+
+## Try it on another robot
+
+`config/sysid/allegro.yaml` describes a second robot (Allegro hand, one group per finger) in
+about twenty lines. No hardware is needed for either route below.
+
+**Whole pipeline in simulation** — hidden parameters, then recover them:
+
+```bash
+python scripts/sysid_collect_sim.py -c allegro --group index --out output/sysid_episodes/allegro_index
+python scripts/sysid.py -c allegro --groups index --data output/sysid_episodes/allegro_index --val-period 1.0
+```
+
+This takes about a minute and brings the validation error from 10.1 to 0.2 mrad; kv and
+armature come back within 1 % of the hidden values. (The hidden friction is zero for this hand,
+so frictionloss is reported as poorly identified.)
+
+**The real-robot collection path with a stand-in robot** — `scripts/sysid_collect.py` drives any
+class with `read()`, `send()`, `wait()`; `scripts/sysid_robot_example.py` is such a class backed
+by a MuJoCo model running in real time:
+
+```bash
+# print the plan: joints, periods, amplitudes, peak speeds — nothing moves
+python scripts/sysid_collect.py -c allegro --group index \
+    --robot scripts/sysid_robot_example.py:ExampleRobot --dry-run
+# record one episode
+python scripts/sysid_collect.py -c allegro --group index --out output/sysid_episodes/allegro_example \
+    --robot scripts/sysid_robot_example.py:ExampleRobot --robot-arg config=allegro --robot-arg group=index \
+    --joints rh_ffj1 --periods 1.0 --duration 6 --approach-min-s 1 --approach-vmax 1.0 --yes
+```
+
 ## Using it for your own robot
 
-1. **Describe the robot** in `config/sysid/<robot>.yaml` (copy `ffw_sh5.yaml`):
+1. **Describe the robot** in `config/sysid/<robot>.yaml` (copy `allegro.yaml`; `ffw_sh5.yaml` shows every option):
    - `model_xml` — any MJCF whose identified joints are driven by position servos (`<position>`
      or an affine `<general>`) with joint transmission.
    - `groups` — joints identified together with one shared delay. Split by motor type and by
@@ -147,8 +268,10 @@ next to the result.
    - `gravity_compensation: true` if the robot's controller cancels gravity; otherwise gravity
      stays in the model.
    - `start` — the kp to keep fixed and the values to start from, per joint. Without an entry the
-     values of `model_xml` are used.
+     values of `model_xml` are used (as in `allegro.yaml`).
    - `bounds` — search range per parameter kind; the first regex matching the joint name wins.
+   - `collect.home` — pose the excitation sines are centred on; `data` — where episodes are
+     stored and read by default.
 2. **Record episodes.** Each episode is one npz plus a json side-car:
 
    | key | content |
@@ -159,13 +282,25 @@ next to the result.
    | `robot/t`, `robot/q` | measurement stream: receive time, measured positions `(M, nj)` |
    | `robot/new` | optional: sample is a new measurement |
 
-   The two streams keep their own clocks' sample times (same time base, different rates).
-   `grit.sysid.recorder.EpisodeRecorder` writes this format; `grit.sysid.excitation.SineProgram`
-   builds single- or multi-joint sine programs with a smooth envelope and checks range and peak
-   speed; `grit.sysid.replay.ReplayController` plays a track with a slow approach to the start
-   pose, a settle check, a per-joint rate limit and a leash that keeps the command from running
-   ahead of the robot. `scripts/sysid_collect_sim.py` shows the loop; replace `SimRobot` by your
-   robot interface (`read()`, `send()`, `wait()`).
+   The full format, including the json, is in [Episode files](#episode-files). To record it:
+   copy `scripts/sysid_robot_example.py`, put your robot's communication into its three methods
+   (`read() -> (t, q)`, `send(q_cmd)`, `wait(dt)`), then
+
+   ```bash
+   python scripts/sysid_collect.py -c <robot> --group <group> --robot my_robot.py:MyRobot --dry-run
+   python scripts/sysid_collect.py -c <robot> --group <group> --robot my_robot.py:MyRobot \
+       --out data/sysid_episodes/<robot>_<group>
+   ```
+
+   `--dry-run` prints the planned tests without creating the robot. A real run asks before every
+   episode (`--yes` turns that off), records one episode per joint and period (`--joints`,
+   `--periods`, `--amp`, `--duration`), centres the sines on `collect.home` of the config — on
+   the measured pose for joints without an entry — and applies the approach, settle, rate-limit
+   and leash steps described above (`--approach-vmax`, `--approach-min-s`, `--vmax`, `--leash`).
+   Start with one joint, a small `--amp` and a low `--vmax`, and keep the emergency stop at
+   hand: the script checks joint range and speed, not collisions. Multi-joint or custom programs
+   can be built with `grit.sysid.excitation.SineProgram` and passed to
+   `grit.sysid.collect.run_episode`.
 
    Logs in another format can be used directly through
    `grit.sysid.data.episode_from_arrays(name, t_cmd, u, t_meas, y)`, and long free-form
@@ -180,7 +315,8 @@ next to the result.
 ## Notes on the FFW-SH5 data
 
 - `data/real_robot/sine/` holds 102 episodes (one to three joints driven at once; lift, both
-  arms, head) recorded with a 50 Hz command loop: 12–27 s sines with periods from 0.6 s up.
+  arms, head): 12–27 s sines with periods from 0.6 s up. How they were recorded is described in
+  [How the FFW-SH5 data was collected](#how-the-ffw-sh5-data-was-collected).
 - The shipped assets (`ffw_sh5_sysid.xml` and the arm / hand MJCFs derived from it) come from an
   identification over all groups with the default episode split, so their values differ slightly
   from the single-group example above (e.g. right-arm joint-1 armature 6.41 vs 6.28). Both

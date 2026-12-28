@@ -1,0 +1,34 @@
+# System identification config — Wonik Allegro hand (16 finger joints).
+# A second, small example next to ffw_sh5.yaml. No real recordings ship for this hand, so it is
+# used with simulated episodes (hardware-free check of the whole pipeline on another robot):
+#   python scripts/sysid_collect_sim.py -c allegro --group index --out output/sysid_episodes/allegro_index
+#   python scripts/sysid.py -c allegro --groups index --data output/sysid_episodes/allegro_index --val-period 1.0
+# See docs/SYSID.md for the meaning of every key.
+
+model_xml: asset/dextrous_hand/wonik_allegro/allegro_rh_w_fore_arm_touch_contact_kp20.xml
+timestep: 0.002
+gravity_compensation: false     # finger servos carry the (small) finger weight themselves
+contacts: false
+
+data:
+  dir: output/sysid_episodes/allegro_index
+  prefix: episode_sine
+  kind: null                    # accept any episode kind (sine_sim from the simulated robot, sine_real from hardware)
+
+collect:                        # pose the sines are centred on (mid-range, fingers apart)
+  home: {rh_ffj0: 0.0, rh_ffj1: 0.8, rh_ffj2: 0.8, rh_ffj3: 0.8,
+         rh_mfj0: 0.0, rh_mfj1: 0.8, rh_mfj2: 0.8, rh_mfj3: 0.8,
+         rh_rfj0: 0.0, rh_rfj1: 0.8, rh_rfj2: 0.8, rh_rfj3: 0.8,
+         rh_thj0: 0.8, rh_thj1: 0.5, rh_thj2: 0.7, rh_thj3: 0.8}
+
+groups:                         # one group per finger: same motors, one shared command delay
+  index:  {joints: [rh_ffj0, rh_ffj1, rh_ffj2, rh_ffj3], unit: [mrad, 1000.0], delay0: 0.03}
+  middle: {joints: [rh_mfj0, rh_mfj1, rh_mfj2, rh_mfj3], unit: [mrad, 1000.0], delay0: 0.03}
+  ring:   {joints: [rh_rfj0, rh_rfj1, rh_rfj2, rh_rfj3], unit: [mrad, 1000.0], delay0: 0.03}
+  thumb:  {joints: [rh_thj0, rh_thj1, rh_thj2, rh_thj3], unit: [mrad, 1000.0], delay0: 0.03}
+
+# No `start` table: the fit starts from the servo values in model_xml (kp 20).
+
+# Search ranges. First entry whose regex matches the joint name wins.
+bounds:
+  - {match: 'rh_..j\d', kp: [1, 200], kv: [0.01, 20], armature: [1.0e-4, 0.5], frictionloss: [0, 2], damping: [0, 20]}
