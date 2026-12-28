@@ -113,11 +113,33 @@ actuation (armature, friction, gains and command delay fitted to recordings of t
 see [docs/SYSID.md](docs/SYSID.md)). Simulation rollout of an arm teacher on the ROBOTIS
 FFW-SH5 — six worlds, six objects, each with a different commanded grasp:
 
-<p align="center"><img src="docs/media/robotis_sh5_arm.gif" width="900" alt="SH5 hand on the FFW arm grasping and lifting six objects"/></p>
+<p align="center"><img src="docs/media/robotis_sh5_arm.webp" width="900" alt="SH5 hand on the FFW arm grasping and lifting six objects"/></p>
 
 Setup, configs and validation numbers: [docs/ARM.md](docs/ARM.md). No arm checkpoint is bundled;
 the clip was rendered with `scripts/render_rollout.py --no-palm-view` from a policy trained with
 `grasping_policy_teacher_arm.yaml`'s recipe.
+
+**It also runs on the real robot.** A grasping policy trained on the system-identified FFW-SH5
+model drives the real arm and hand: the simulation on the left mirrors the robot's state while
+the policy runs, the camera view on the right shows the robot grasping and lifting real objects
+with different commanded grasp taxonomies.
+
+<p align="center"><img src="docs/media/real_deploy_sim_real_sync.webp" width="900" alt="simulation and real robot side by side while the grasping policy runs on the real FFW-SH5"/></p>
+
+Full-resolution clip: [`docs/media/real_deploy_sim_real_sync.mp4`](docs/media/real_deploy_sim_real_sync.mp4).
+The robot interface and perception used for the deployment are not part of this repository.
+
+**As a skill inside a larger system.** Because the policy only needs an object and a commanded
+grasp taxonomy, it can serve as the grasp primitive of a contact-rich manipulation pipeline. In
+the clip below it is called by a task-and-motion planner for a pick-and-place task on the real
+robot: during the first 10 s of the clip (shown at 4x speed) the scene is deliberately disturbed to
+create a failure case, after which the planner takes over, re-grasps with the policy and places the
+fruits into the bowls.
+
+<p align="center"><img src="docs/media/pick_and_place_failure_recovery.webp" width="900" alt="real FFW-SH5: pick-and-place with failure recovery, the grasping policy used as the grasp skill of a task-and-motion planner"/></p>
+
+Same clip at 2x speed: [`docs/media/pick_and_place_failure_recovery.mp4`](docs/media/pick_and_place_failure_recovery.mp4).
+The task-and-motion planner is a separate system and is not part of this repository.
 
 
 ## :trophy: Model zoo

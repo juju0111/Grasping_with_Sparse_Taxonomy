@@ -29,11 +29,11 @@ command (grey), measurement (orange), original model (red, dashed) and identifie
 **Left arm**, a held-out episode with two joints driven at once — tracking error
 22.5 → 4.9 mrad and 31.9 → 4.1 mrad on the two joints:
 
-<p align="center"><img src="media/sysid_compare_l.gif" width="760" alt="left arm: measured motion vs simulation before and after identification"/></p>
+<p align="center"><img src="media/sysid_compare_l.webp" width="760" alt="left arm: measured motion vs simulation before and after identification"/></p>
 
 **Right hand**, a teleoperation recording — finger tracking error 210 → 48 mrad:
 
-<p align="center"><img src="media/sysid_compare_hand_r.gif" width="760" alt="right hand: measured motion vs simulation before and after identification"/></p>
+<p align="center"><img src="media/sysid_compare_hand_r.webp" width="760" alt="right hand: measured motion vs simulation before and after identification"/></p>
 
 Full-resolution clips: [`media/sysid_compare_l.mp4`](media/sysid_compare_l.mp4),
 [`media/sysid_compare_hand_r.mp4`](media/sysid_compare_hand_r.mp4). The on-screen labels are in
