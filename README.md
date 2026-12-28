@@ -105,6 +105,20 @@ common to the seven hands: `docs/media/taxonomy_grid_full_{1,2,3}.mp4`; one clip
 taxonomy with a two-drop-down picker: [docs/gallery](docs/GALLERY.md). Regenerate any subset
 with `scripts/make_taxonomy_grid.py` (see [docs/EVAL.md](docs/EVAL.md)).
 
+### Hand on an arm
+
+The same task with the hand mounted on a 7-DoF arm: the policy commands the wrist pose, a
+batched IK turns it into arm joint targets, and the arm and hand run on **system-identified**
+actuation (armature, friction, gains and command delay fitted to recordings of the real robot,
+see [docs/SYSID.md](docs/SYSID.md)). Simulation rollout of an arm teacher on the ROBOTIS
+FFW-SH5 — six worlds, six objects, each with a different commanded grasp:
+
+<p align="center"><img src="docs/media/robotis_sh5_arm.gif" width="900" alt="SH5 hand on the FFW arm grasping and lifting six objects"/></p>
+
+Setup, configs and validation numbers: [docs/ARM.md](docs/ARM.md). No arm checkpoint is bundled;
+the clip was rendered with `scripts/render_rollout.py --no-palm-view` from a policy trained with
+`grasping_policy_teacher_arm.yaml`'s recipe.
+
 
 ## :trophy: Model zoo
 

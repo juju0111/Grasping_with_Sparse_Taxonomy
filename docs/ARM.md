@@ -12,6 +12,8 @@ python scripts/distill.py -c distill_teacher_to_student_arm                     
 python scripts/evaluate.py --hand robotis_sh5 --env grasping_teacher --name-suffix _arm    # viewer
 ```
 
+<p align="center"><img src="media/robotis_sh5_arm.gif" width="900" alt="SH5 hand on the FFW arm grasping and lifting six objects"/></p>
+
 ## How it works
 
 The policy action is unchanged: `[Δxyz | Δrot6d | Δfinger]`. With `Training.arm_in_loop: true`

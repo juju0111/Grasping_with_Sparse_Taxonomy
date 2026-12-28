@@ -18,6 +18,29 @@ robot-specific lives in one YAML file.
 
 Requires MuJoCo 4.x with the `sysid` extra — `requirements.txt` installs `mujoco[sysid]`.
 
+## What it looks like
+
+Recorded robot motion replayed against the simulation before and after identification. In both
+clips the translucent orange robot is the **measured** motion, the red robot (left half) is the
+simulation with the original servo model and the blue robot (right half) the simulation with the
+identified one, all driven by the same recorded commands. The plots below show, per joint,
+command (grey), measurement (orange), original model (red, dashed) and identified model (blue).
+
+**Left arm**, a held-out episode with two joints driven at once — tracking error
+22.5 → 4.9 mrad and 31.9 → 4.1 mrad on the two joints:
+
+<p align="center"><img src="media/sysid_compare_l.gif" width="760" alt="left arm: measured motion vs simulation before and after identification"/></p>
+
+**Right hand**, a teleoperation recording — finger tracking error 210 → 48 mrad:
+
+<p align="center"><img src="media/sysid_compare_hand_r.gif" width="760" alt="right hand: measured motion vs simulation before and after identification"/></p>
+
+Full-resolution clips: [`media/sysid_compare_l.mp4`](media/sysid_compare_l.mp4),
+[`media/sysid_compare_hand_r.mp4`](media/sysid_compare_hand_r.mp4). The on-screen labels are in
+Korean; red header = original model, blue header = identified model, and the numbers are the
+RMSE before → after. The clips come from an earlier identification run at the robot's nominal
+kp, so the delays they show (63 ms, 55 ms) differ slightly from those of the shipped assets.
+
 ## What is identified
 
 Per joint: **armature** (reflected rotor inertia), **frictionloss** (dry friction) and **kv**
