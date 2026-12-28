@@ -30,7 +30,9 @@ Training: # training config
   taxonomy_type: 'medium_diameter'
 
   # Hand 
-  hand_xml_path: "robotis_sh5/ffw_sh5_lh_w_fore_arm_touch_contact.xml"
+  hand_xml_path: "robotis_sh5/ffw_sh5_lh_w_fore_arm_touch_contact_sysid.xml"
+  # robot arm + hand MJCF, loaded instead when Training.arm_in_loop=true (scripts/build_sh5_arm_hand_xml.py)
+  hand_arm_xml_path: "robotis_sh5/ffw_sh5_lh_w_arm_touch_contact.xml"
   hand_name: "robotis_sh5"
   hand_type: 'left' 
   hand_wrist_name: "robotis_sh5_lh_palm"

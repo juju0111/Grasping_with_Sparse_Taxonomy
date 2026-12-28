@@ -1,0 +1,626 @@
+<mujoco model="ffw_sh5_lh">
+  <compiler angle="radian"/>
+
+  <option impratio="10" integrator="implicitfast" cone="elliptic"/>
+
+  <default>
+    <default class="finger">
+      <joint armature="0.05" frictionloss="0.01"/>
+      <general forcerange="-20 20" input="pos" biastype="affine" gainprm="30" biasprm="0 -30 1"/>
+      <default class="thumb_l_cmc">
+        <joint range="-1.5708 1.5708" axis="1 0 0"/>
+      </default>
+      <default class="thumb_l_mcp_yaw">
+        <joint range="0 3.1416"/>
+      </default>
+      <default class="thumb_l_mcp_pitch">
+        <joint range="-1.5708 0" axis="1 0 0"/>
+      </default>
+      <default class="thumb_l_ip">
+        <joint range="-1.5708 0" axis="1 0 0"/>
+      </default>
+      <default class="thumb_r_cmc">
+        <joint range="-1.5708 1.5708" axis="1 0 0"/>
+      </default>
+      <default class="thumb_r_mcp_yaw">
+        <joint range="-3.1416 0"/>
+      </default>
+      <default class="thumb_r_mcp_pitch">
+        <joint range="0 1.5708" axis="1 0 0"/>
+      </default>
+      <default class="thumb_r_ip">
+        <joint range="0 1.5708" axis="1 0 0"/>
+      </default>
+      <default class="finger_mcp">
+        <joint range="-0.6109 0.6109" axis="1 0 0"/>
+      </default>
+      <default class="finger_pip">
+        <joint range="0 2.0071" axis="0 1 0"/>
+      </default>
+      <default class="finger_dip">
+        <joint range="0 1.5708" axis="0 1 0"/>
+      </default>
+      <default class="finger_tip">
+        <joint range="0 1.5708" axis="0 1 0"/>
+      </default>
+    </default>
+    <default class="visual">
+      <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
+    </default>
+    <default class="collision">
+      <geom type="mesh" group="3"/>
+    </default>
+    <default class="sh5_main">
+      <site rgba="1 0 0 1"/>
+      <default class="sh5_wheel_steer">
+        <joint armature="0.5" damping="200" frictionloss="0.1"/>
+        <default class="sh5_left_wheel_steer">
+          <joint range="-1.58 1.58"/>
+        </default>
+        <default class="sh5_right_wheel_steer">
+          <joint range="-1.58 1.58"/>
+        </default>
+        <default class="sh5_rear_wheel_steer">
+          <joint range="-1.58 1.58"/>
+        </default>
+      </default>
+      <default class="sh5_wheel_drive">
+        <joint damping="2" frictionloss="0.2"/>
+      </default>
+      <default class="sh5_slider">
+        <joint type="slide" armature="10" damping="5000" frictionloss="100"/>
+        <default class="sh5_lift_joint">
+          <joint range="-0.5 0" armature="31.46" damping="0" frictionloss="0"/>
+        </default>
+      </default>
+      <default class="sh5_head">
+        <joint armature="0.1" damping="5" frictionloss="0.1"/>
+        <default class="sh5_head_joint1">
+          <joint range="-0.2317 0.6951" armature="0.4167" damping="0" frictionloss="0.1779"/>
+        </default>
+        <default class="sh5_head_joint2">
+          <joint range="-0.35 0.35" armature="0.6104" damping="0" frictionloss="0.3973"/>
+        </default>
+      </default>
+      <default class="sh5_DY_80">
+        <joint armature="0.5" damping="30" frictionloss="0.1"/>
+        <default class="sh5_arm_l_joint1">
+          <joint range="-3.14 3.14" armature="8.254" damping="0" frictionloss="6.178"/>
+        </default>
+        <default class="sh5_arm_l_joint2">
+          <joint range="0 3.14" armature="9.181" damping="0" frictionloss="9.309"/>
+        </default>
+        <default class="sh5_arm_r_joint1">
+          <joint range="-3.14 3.14" armature="6.409" damping="0" frictionloss="14.26"/>
+        </default>
+        <default class="sh5_arm_r_joint2">
+          <joint range="-3.14 0" armature="7.473" damping="0" frictionloss="19.36"/>
+        </default>
+      </default>
+      <default class="sh5_DY_70">
+        <joint armature="0.5" damping="20" frictionloss="0.1"/>
+        <default class="sh5_arm_l_joint3">
+          <joint range="-3.14 3.14" armature="8.875" damping="0" frictionloss="6.65"/>
+        </default>
+        <default class="sh5_arm_l_joint4">
+          <joint range="-2.9361 1.0786" armature="8.348" damping="0" frictionloss="2.569"/>
+        </default>
+        <default class="sh5_arm_l_joint5">
+          <joint range="-3.14 3.14" armature="9.231" damping="0" frictionloss="9.489"/>
+        </default>
+        <default class="sh5_arm_l_joint6">
+          <joint range="-1.57 1.57" armature="8.887" damping="0" frictionloss="0.7532"/>
+        </default>
+        <default class="sh5_arm_r_joint3">
+          <joint range="-3.14 3.14" armature="6.943" damping="0" frictionloss="2.948"/>
+        </default>
+        <default class="sh5_arm_r_joint4">
+          <joint range="-2.9361 1.0786" armature="6.902" damping="0" frictionloss="9.971"/>
+        </default>
+        <default class="sh5_arm_r_joint5">
+          <joint range="-3.14 3.14" armature="7.418" damping="0" frictionloss="4.727"/>
+        </default>
+        <default class="sh5_arm_r_joint6">
+          <joint range="-1.57 1.57" armature="5.694" damping="0" frictionloss="23.4"/>
+        </default>
+      </default>
+      <default class="sh5_DP_42">
+        <joint armature="0.1" damping="3" frictionloss="0.1"/>
+        <default class="sh5_arm_l_joint7">
+          <joint range="-1.8201 1.5804" armature="2.937" damping="0" frictionloss="5.502"/>
+        </default>
+        <default class="sh5_arm_r_joint7">
+          <joint range="-1.5804 1.8201" armature="0.6362" damping="0" frictionloss="1.311"/>
+        </default>
+      </default>
+      <default class="sh5_finger">
+        <joint armature="0.05" damping="1" frictionloss="0.05"/>
+        <default class="sh5_thumb_l_cmc">
+          <joint range="-1.5708 1.5708"/>
+        </default>
+        <default class="sh5_thumb_l_mcp_yaw">
+          <joint range="0 3.1416"/>
+        </default>
+        <default class="sh5_thumb_l_mcp_pitch">
+          <joint range="-1.5708 0"/>
+        </default>
+        <default class="sh5_thumb_l_ip">
+          <joint range="-1.5708 0"/>
+        </default>
+        <default class="sh5_thumb_r_cmc">
+          <joint range="-1.5708 1.5708"/>
+        </default>
+        <default class="sh5_thumb_r_mcp_yaw">
+          <joint range="-3.1416 0"/>
+        </default>
+        <default class="sh5_thumb_r_mcp_pitch">
+          <joint range="0 1.5708"/>
+        </default>
+        <default class="sh5_thumb_r_ip">
+          <joint range="0 1.5708"/>
+        </default>
+        <default class="sh5_finger_mcp">
+          <joint range="-0.6109 0.6109"/>
+        </default>
+        <default class="sh5_finger_pip">
+          <joint range="0 2.0071"/>
+        </default>
+        <default class="sh5_finger_dip">
+          <joint range="0 1.5708"/>
+        </default>
+        <default class="sh5_finger_tip">
+          <joint range="0 1.5708"/>
+        </default>
+      </default>
+      <default class="sh5_visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
+      </default>
+      <default class="sh5_collision">
+        <geom type="mesh" group="3"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="black" rgba="0.2 0.2 0.2 1"/>
+    <material name="white"/>
+    <material name="grey" rgba="0.7 0.7 0.7 1"/>
+    <material name="thumb_1" rgba="0.231373 0.580392 0.705882 1"/>
+    <material name="thumb_2" rgba="0.231373 0.610392 0.705882 1"/>
+    <material name="thumb_3" rgba="0.231373 0.650392 0.705882 1"/>
+    <material name="thumb_4" rgba="0.231373 0.680392 0.705882 1"/>
+    <material name="index_1" rgba="0.615686 0.701765 0.729412 1"/>
+    <material name="index_2" rgba="0.615686 0.751765 0.729412 1"/>
+    <material name="index_3" rgba="0.615686 0.791765 0.729412 1"/>
+    <material name="index_4" rgba="0.615686 0.811765 0.729412 1"/>
+    <material name="middle_1" rgba="0.513726 0.737255 0.407843 1"/>
+    <material name="middle_2" rgba="0.613726 0.737255 0.407843 1"/>
+    <material name="middle_3" rgba="0.713726 0.737255 0.407843 1"/>
+    <material name="middle_4" rgba="0.763726 0.737255 0.407843 1"/>
+    <material name="ring_1" rgba="0.972549 0.529412 0.00392157 1"/>
+    <material name="ring_2" rgba="0.972549 0.729412 0.00392157 1"/>
+    <material name="ring_3" rgba="0.972549 0.829412 0.00392157 1"/>
+    <material name="ring_4" rgba="0.972549 0.889412 0.00392157 1"/>
+    <material name="little_1" rgba="0.7 0.74902 0.613725 1"/>
+    <material name="little_2" rgba="0.7 0.79902 0.631373 1"/>
+    <material name="little_3" rgba="0.7 0.74902 0.663725 1"/>
+    <material name="little_4" rgba="0.7 0.74902 0.693725 1"/>
+    <material name="sh5_black" rgba="0.2 0.2 0.2 1"/>
+    <material name="sh5_white"/>
+    <material name="sh5_grey" rgba="0.7 0.7 0.7 1"/>
+    <mesh name="hx5_l_base" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_base_unit.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_thumb_mcp" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_thumb_mcp.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_thumb_mcp2" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_thumb_mcp2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_thumb_ip" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_thumb_ip.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_thumb_tip" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_thumb_tip.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_finger_mcp" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_finger_mcp.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_finger_pip" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_finger_pip.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_finger_dip" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_finger_dip.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="hx5_l_finger_tip" content_type="model/stl" file="mesh/hx5_d20/hx5_d20_left/hx5_d20_finger_tip.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_base_mobile_assy" content_type="model/stl" file="mesh/ffw_s/base_mobile_assy.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_left_wheel" content_type="model/stl" file="mesh/ffw_s/left_wheel_drive_link.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_right_wheel" content_type="model/stl" file="mesh/ffw_s/right_wheel_drive_link.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_rear_wheel" content_type="model/stl" file="mesh/ffw_s/rear_wheel_drive_link.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_lift_link" content_type="model/stl" file="mesh/ffw_s/lift_link.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_body_arm_assy" content_type="model/stl" file="mesh/ffw_s/body_arm_assy.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_head_link1" content_type="model/stl" file="mesh/ffw_s/head_link1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_head_link2" content_type="model/stl" file="mesh/ffw_s/head_link2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_l_link1" content_type="model/stl" file="mesh/ffw_s/arm_l_link1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_l_link2" content_type="model/stl" file="mesh/ffw_s/arm_l_link2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_l_link3" content_type="model/stl" file="mesh/ffw_s/arm_l_link3.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_l_link4" content_type="model/stl" file="mesh/ffw_s/arm_l_link4.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_l_link5" content_type="model/stl" file="mesh/ffw_s/arm_l_link5.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_l_link6" content_type="model/stl" file="mesh/ffw_s/arm_l_link6.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_l_link7" content_type="model/stl" file="mesh/ffw_s/arm_l_link7.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_r_link1" content_type="model/stl" file="mesh/ffw_s/arm_r_link1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_r_link2" content_type="model/stl" file="mesh/ffw_s/arm_r_link2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_r_link3" content_type="model/stl" file="mesh/ffw_s/arm_r_link3.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_r_link4" content_type="model/stl" file="mesh/ffw_s/arm_r_link4.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_r_link5" content_type="model/stl" file="mesh/ffw_s/arm_r_link5.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_r_link6" content_type="model/stl" file="mesh/ffw_s/arm_r_link6.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="sh5_arm_r_link7" content_type="model/stl" file="mesh/ffw_s/arm_r_link7.stl" scale="0.001 0.001 0.001"/>
+  </asset>
+
+  <worldbody>
+    <body name="sh5_lh:mocap" pos="0 0 1" mocap="true">
+      <geom size="0.01 0.01 0.01" type="box" contype="0" conaffinity="0"/>
+      <site name="sh5_lh_mocap" size="0.01 0.01 0.01" type="box"/>
+    </body>
+    <body name="hx5_l_base" pos="0 0 1">
+      <inertial pos="-0.00262263 -0.00168363 0.0622837" mass="0.301852" diaginertia="0.000528544 0.00038232 0.00020125"/>
+      <joint name="sh5_lh_free_joint" type="free" armature="0.25" damping="3"/>
+      <geom class="visual" material="black" mesh="hx5_l_base"/>
+      <geom class="collision" mesh="hx5_l_base"/>
+      <site name="sh5_lh_0_touch" size="0.038 0.061 0.09" pos="0.015 0.002 0.074" type="box" rgba="0 1 0 0"/>
+      <body name="sh5_l_arm_part" pos="0 0 -0.1">
+        <geom size="0.05 0.07 0.08" type="box" contype="0" conaffinity="0" rgba="0 0 0 0"/>
+        <site name="sh5_l_arm_part_touch" size="0.049 0.085 0.09" pos="0 0.006 0" type="box" rgba="0 1 0 0"/>
+      </body>
+      <body name="finger_l_link1_1" pos="-0.0125 -0.03493 0.04475">
+        <inertial pos="0.0238075 -0.00138644 -1.72456e-05" mass="0.0408685" diaginertia="2.88272e-06 9.39968e-06 9.68571e-06"/>
+        <joint name="finger_lh_joint1_1" class="thumb_l_cmc" armature="0.02183" frictionloss="0.1272"/>
+        <geom class="visual" quat="1 0 0 0" material="thumb_1" mesh="hx5_l_thumb_mcp"/>
+        <geom class="collision" quat="1 0 0 0" mesh="hx5_l_thumb_mcp"/>
+        <body name="finger_l_link1_2" pos="0.039 0 0">
+          <inertial pos="0.000356679 -0.0139993 0.000359207" mass="0.0117606" diaginertia="1.30235e-06 1.05564e-06 1.30247e-06"/>
+          <joint name="finger_lh_joint1_2" class="thumb_l_mcp_yaw" armature="0.02117" frictionloss="0.133"/>
+          <geom class="visual" quat="1 0 0 0" material="thumb_2" mesh="hx5_l_thumb_mcp2"/>
+          <geom class="collision" quat="1 0 0 0" mesh="hx5_l_thumb_mcp2"/>
+          <site name="sh5_lh_1_touch" size="0.014 0.026 0.018" pos="-0.001 -0.014 0.009" type="box" rgba="0 1 0 0"/>
+          <body name="finger_l_link1_3" pos="0 -0.028 0">
+            <inertial pos="0.000101462 -0.0113435 4.08056e-06" mass="0.03469" diaginertia="5.03702e-06 2.25807e-06 5.40298e-06"/>
+            <joint name="finger_lh_joint1_3" class="thumb_l_mcp_pitch" armature="0.02766" frictionloss="0.06055"/>
+            <geom class="visual" quat="1 0 0 0" material="thumb_3" mesh="hx5_l_thumb_ip"/>
+            <geom class="collision" quat="1 0 0 0" mesh="hx5_l_thumb_ip"/>
+            <site name="sh5_lh_2_touch" size="0.013 0.025 0.017" pos="0 -0.016 0.009" type="box" rgba="0 1 0 0"/>
+            <body name="finger_l_link1_4" pos="0 -0.0355 0">
+              <inertial pos="-1.79389e-05 -0.0168391 0.000236024" mass="0.043781" diaginertia="1.12255e-05 2.79566e-06 1.1393e-05"/>
+              <joint name="finger_lh_joint1_4" class="thumb_l_ip" armature="0.02375" frictionloss="0.1397"/>
+              <geom class="visual" quat="1 0 0 0" material="thumb_4" mesh="hx5_l_thumb_tip"/>
+              <geom class="collision" quat="1 0 0 0" mesh="hx5_l_thumb_tip"/>
+              <site name="sh5_lh_3_touch" size="0.014 0.052 0.015" pos="0 -0.043 0.012" type="box" rgba="0 1 0 0"/>
+              <body name="sh5_lh_thumb_end" pos="0 -0.053 0.008"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="finger_l_link2_1" pos="-0.0015 -0.03608 0.09575">
+        <inertial pos="0.0051934 -1.81631e-05 0.0211155" mass="0.0388044" diaginertia="3.52499e-06 5.79216e-06 4.71268e-06"/>
+        <joint name="finger_lh_joint2_1" class="finger_mcp" armature="0.02732" frictionloss="0.3712"/>
+        <geom class="visual" quat="1 0 0 0" material="index_1" mesh="hx5_l_finger_mcp"/>
+        <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_mcp"/>
+        <body name="finger_l_link2_2" pos="0.0165 0 0.0235">
+          <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+          <joint name="finger_lh_joint2_2" class="finger_pip" armature="0.02768" frictionloss="0.03942"/>
+          <geom class="visual" quat="1 0 0 0" material="index_2" mesh="hx5_l_finger_pip"/>
+          <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_pip"/>
+          <site name="sh5_lh_4_touch" size="0.014 0.016 0.023" pos="0.009 0 0.018" type="box" rgba="0 1 0 0"/>
+          <body name="finger_l_link2_3" pos="0 0 0.0355">
+            <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+            <joint name="finger_lh_joint2_3" class="finger_dip" armature="0.02525" frictionloss="0.07559"/>
+            <geom class="visual" material="index_3" mesh="hx5_l_finger_dip"/>
+            <geom class="collision" mesh="hx5_l_finger_dip"/>
+            <site name="sh5_lh_5_touch" size="0.016 0.014 0.022" pos="0.009 0 0.023" type="box" rgba="0 1 0 0"/>
+            <body name="finger_l_link2_4" pos="0 0 0.0355">
+              <inertial pos="0.000710251 0.000472384 0.0180986" mass="0.013637" diaginertia="2.23243e-06 2.01881e-06 1.07866e-06"/>
+              <joint name="finger_lh_joint2_4" class="finger_tip" armature="0.02505" frictionloss="0.06919"/>
+              <geom class="visual" quat="1 0 0 0" material="index_4" mesh="hx5_l_finger_tip"/>
+              <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_tip"/>
+              <site name="sh5_lh_6_touch" size="0.016 0.013 0.015" pos="0.012 0 0.024" type="box" rgba="0 1 0 0"/>
+              <body name="sh5_lh_index_end" pos="0.01 0 0.036"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="finger_l_link3_1" pos="-0.0015 -0.00908 0.10353">
+        <inertial pos="0.0051934 -1.81631e-05 0.0211155" mass="0.0388044" diaginertia="3.52499e-06 5.79216e-06 4.71268e-06"/>
+        <joint name="finger_lh_joint3_1" class="finger_mcp" armature="0.03273" frictionloss="0.1617"/>
+        <geom class="visual" quat="1 0 0 0" material="middle_1" mesh="hx5_l_finger_mcp"/>
+        <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_mcp"/>
+        <body name="finger_l_link3_2" pos="0.0165 0 0.0235">
+          <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+          <joint name="finger_lh_joint3_2" class="finger_pip" armature="0.02675" frictionloss="0"/>
+          <geom class="visual" quat="1 0 0 0" material="middle_2" mesh="hx5_l_finger_pip"/>
+          <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_pip"/>
+          <site name="sh5_lh_7_touch" size="0.015 0.013 0.025" pos="0.009 0 0.019" type="box" rgba="0 1 0 0"/>
+          <body name="finger_l_link3_3" pos="0 0 0.0355">
+            <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+            <joint name="finger_lh_joint3_3" class="finger_dip" armature="0.02197" frictionloss="0.06824"/>
+            <geom class="visual" material="middle_3" mesh="hx5_l_finger_dip"/>
+            <geom class="collision" mesh="hx5_l_finger_dip"/>
+            <site name="sh5_lh_8_touch" size="0.017 0.014 0.025" pos="0.009 0 0.022" type="box" rgba="0 1 0 0"/>
+            <body name="finger_l_link3_4" pos="0 0 0.0355">
+              <inertial pos="0.000710251 0.000472384 0.0180986" mass="0.013637" diaginertia="2.23243e-06 2.01881e-06 1.07866e-06"/>
+              <joint name="finger_lh_joint3_4" class="finger_tip" armature="0.02301" frictionloss="0.1004"/>
+              <geom class="visual" quat="1 0 0 0" material="middle_4" mesh="hx5_l_finger_tip"/>
+              <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_tip"/>
+              <site name="sh5_lh_9_touch" size="0.015 0.013 0.016" pos="0.012 0 0.024" type="box" rgba="0 1 0 0"/>
+              <body name="sh5_lh_middle_end" pos="0.01 0 0.036"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="finger_l_link4_1" pos="-0.0015 0.01792 0.09775">
+        <inertial pos="0.0051934 -1.81631e-05 0.0211155" mass="0.0388044" diaginertia="3.52499e-06 5.79216e-06 4.71268e-06"/>
+        <joint name="finger_lh_joint4_1" class="finger_mcp" armature="0.03109" frictionloss="0.04441"/>
+        <geom class="visual" quat="1 0 0 0" material="ring_1" mesh="hx5_l_finger_mcp"/>
+        <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_mcp"/>
+        <body name="finger_l_link4_2" pos="0.0165 0 0.0235">
+          <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+          <joint name="finger_lh_joint4_2" class="finger_pip" armature="0.028" frictionloss="0.1153"/>
+          <geom class="visual" quat="1 0 0 0" material="ring_2" mesh="hx5_l_finger_pip"/>
+          <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_pip"/>
+          <site name="sh5_lh_10_touch" size="0.017 0.013 0.025" pos="0.009 0 0.02" type="box" rgba="0 1 0 0"/>
+          <body name="finger_l_link4_3" pos="0 0 0.0355">
+            <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+            <joint name="finger_lh_joint4_3" class="finger_dip" armature="0.02393" frictionloss="0.05275"/>
+            <geom class="visual" material="ring_3" mesh="hx5_l_finger_dip"/>
+            <geom class="collision" mesh="hx5_l_finger_dip"/>
+            <site name="sh5_lh_11_touch" size="0.015 0.013 0.024" pos="0.009 0 0.022" type="box" rgba="0 1 0 0"/>
+            <body name="finger_l_link4_4" pos="0 0 0.0355">
+              <inertial pos="0.000710251 0.000472384 0.0180986" mass="0.013637" diaginertia="2.23243e-06 2.01881e-06 1.07866e-06"/>
+              <joint name="finger_lh_joint4_4" class="finger_tip" armature="0.0255" frictionloss="0.02489"/>
+              <geom class="visual" quat="1 0 0 0" material="ring_4" mesh="hx5_l_finger_tip"/>
+              <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_tip"/>
+              <site name="sh5_lh_12_touch" size="0.015 0.013 0.015" pos="0.012 0 0.024" type="box" rgba="0 1 0 0"/>
+              <body name="sh5_lh_ring_end" pos="0.01 0 0.036"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="finger_l_link5_1" pos="-0.0015 0.04492 0.07875">
+        <inertial pos="0.0051934 -1.81631e-05 0.0211155" mass="0.0388044" diaginertia="3.52499e-06 5.79216e-06 4.71268e-06"/>
+        <joint name="finger_lh_joint5_1" class="finger_mcp" armature="0.02181" frictionloss="0.1946"/>
+        <geom class="visual" quat="1 0 0 0" material="little_1" mesh="hx5_l_finger_mcp"/>
+        <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_mcp"/>
+        <body name="finger_l_link5_2" pos="0.0165 0 0.0235">
+          <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+          <joint name="finger_lh_joint5_2" class="finger_pip" armature="0.02038" frictionloss="0.08671"/>
+          <geom class="visual" quat="1 0 0 0" material="little_2" mesh="hx5_l_finger_pip"/>
+          <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_pip"/>
+          <site name="sh5_lh_13_touch" size="0.016 0.013 0.029" pos="0.009 0 0.021" type="box" rgba="0 1 0 0"/>
+          <body name="finger_l_link5_3" pos="0 0 0.0355">
+            <inertial pos="4.08056e-06 0.000101462 0.0241565" mass="0.03469" diaginertia="5.40298e-06 5.03702e-06 2.25807e-06"/>
+            <joint name="finger_lh_joint5_3" class="finger_dip" armature="0.02461" frictionloss="0.03309"/>
+            <geom class="visual" material="little_3" mesh="hx5_l_finger_dip"/>
+            <geom class="collision" mesh="hx5_l_finger_dip"/>
+            <site name="sh5_lh_14_touch" size="0.016 0.014 0.026" pos="0.009 0 0.022" type="box" rgba="0 1 0 0"/>
+            <body name="finger_l_link5_4" pos="0 0 0.0355">
+              <inertial pos="0.000710251 0.000472384 0.0180986" mass="0.013637" diaginertia="2.23243e-06 2.01881e-06 1.07866e-06"/>
+              <joint name="finger_lh_joint5_4" class="finger_tip" armature="0.02356" frictionloss="0.09557"/>
+              <geom class="visual" quat="1 0 0 0" material="little_4" mesh="hx5_l_finger_tip"/>
+              <geom class="collision" quat="1 0 0 0" mesh="hx5_l_finger_tip"/>
+              <site name="sh5_lh_15_touch" size="0.015 0.013 0.017" pos="0.012 0 0.024" type="box" rgba="0 1 0 0"/>
+              <body name="sh5_lh_pinky_end" pos="0.011 0 0.035"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <frame name="sh5_robot_base_frame" pos="0.45 0.25 0" quat="0 0 0 1">
+      <body name="sh5_base_link" gravcomp="1">
+        <inertial pos="-0.0457 0.0066 0.1943" mass="35.99" diaginertia="0.65 0.65 0.96"/>
+        <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_base_mobile_assy"/>
+        <body name="sh5_left_wheel_steer" pos="0.1371 0.2554 0.27555" gravcomp="1">
+          <inertial pos="0 0 0" mass="0.5" diaginertia="0.001 0.001 0.001"/>
+          <body name="sh5_left_wheel_drive" pos="0 0 -0.18905" gravcomp="1">
+            <inertial pos="0 -0.0015 0" mass="3.8" diaginertia="0.00719 0.01156 0.00719"/>
+            <geom class="sh5_visual" quat="1 0 0 0" friction="5 1 0.3" mesh="sh5_left_wheel"/>
+          </body>
+        </body>
+        <body name="sh5_right_wheel_steer" pos="0.1371 -0.2554 0.27555" gravcomp="1">
+          <inertial pos="0 0 0" mass="0.5" diaginertia="0.001 0.001 0.001"/>
+          <body name="sh5_right_wheel_drive" pos="0 0 -0.18905" gravcomp="1">
+            <inertial pos="0 0.0015 0" mass="3.8" diaginertia="0.00719 0.01156 0.00719"/>
+            <geom class="sh5_visual" quat="1 0 0 0" friction="5 1 0.3" mesh="sh5_right_wheel"/>
+          </body>
+        </body>
+        <body name="sh5_rear_wheel_steer" pos="-0.2899 0 0.27555" gravcomp="1">
+          <inertial pos="0 0 0" mass="0.5" diaginertia="0.001 0.001 0.001"/>
+          <body name="sh5_rear_wheel_drive" pos="0 0 -0.18905" gravcomp="1">
+            <inertial pos="0 -0.0015 0" mass="3.8" diaginertia="0.00719 0.01156 0.00719"/>
+            <geom class="sh5_visual" quat="1 0 0 0" friction="5 1 0.3" mesh="sh5_rear_wheel"/>
+          </body>
+        </body>
+        <body name="sh5_lift_link" gravcomp="1">
+          <inertial pos="-0.128699 -1.604e-05 0.89456" mass="17.9" diaginertia="1.5 1.5 0.05"/>
+          <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_grey" mesh="sh5_lift_link"/>
+          <body name="sh5_arm_base_link" pos="0.0055 0 1.1816" gravcomp="1">
+            <inertial pos="-0.0460732 -2.28101e-05 -0.0270208" quat="0.295276 0.295528 -0.642514 0.642379" mass="8.72176" diaginertia="0.106112 0.0836519 0.0576143"/>
+            <geom class="sh5_visual" material="sh5_white" mesh="sh5_body_arm_assy"/>
+            <body name="sh5_head_link1" pos="0.0494878 0 0.102123" gravcomp="1">
+              <geom class="sh5_visual" material="sh5_black" mesh="sh5_head_link1"/>
+              <body name="sh5_head_link2" pos="0.0365694 0 0.0563797" gravcomp="1">
+                <geom class="sh5_visual" quat="1 0 0 0" material="sh5_white" mesh="sh5_head_link2"/>
+                <body name="sh5_head_cam" pos="0.0424565 0.0128429 0.00808606" quat="0.48548 -0.505826 0.511809 -0.496489" gravcomp="1"/>
+              </body>
+            </body>
+            <body name="sh5_arm_l_link1" pos="0 0.1045 0" gravcomp="1">
+              <inertial pos="0.0162539 0.115097 0.000116015" quat="-0.229615 0.677745 0.212586 0.665391" mass="1.93395" diaginertia="0.00305502 0.0027509 0.00221577"/>
+              <joint name="sh5_arm_l_joint1" class="sh5_arm_l_joint1" axis="0 1 0"/>
+              <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_l_link1"/>
+              <body name="sh5_arm_l_link2" pos="0 0.123 0" gravcomp="1">
+                <inertial pos="0.00909681 -0.000105504 -0.144033" quat="0.692968 0.108459 0.106285 0.704795" mass="2.12414" diaginertia="0.0108537 0.0106882 0.00241736"/>
+                <joint name="sh5_arm_l_joint2" class="sh5_arm_l_joint2" axis="1 0 0"/>
+                <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_l_link2"/>
+                <body name="sh5_arm_l_link3" pos="0 0 -0.165" gravcomp="1">
+                  <inertial pos="2.51092e-05 0.0179472 -0.108757" quat="0.894344 0.447371 -0.000598238 0.00281074" mass="1.40774" diaginertia="0.00193356 0.00173187 0.00129028"/>
+                  <joint name="sh5_arm_l_joint3" class="sh5_arm_l_joint3"/>
+                  <geom class="sh5_visual" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_l_link3"/>
+                  <body name="sh5_arm_l_link4" pos="0.041004 0 -0.135" gravcomp="1">
+                    <inertial pos="-4.39703e-05 0.00978704 -0.137888" quat="0.984403 -0.175803 -0.00125587 -0.00649472" mass="1.51314" diaginertia="0.00636289 0.00628017 0.00133396"/>
+                    <joint name="sh5_arm_l_joint4" class="sh5_arm_l_joint4" axis="0 1 0"/>
+                    <geom class="sh5_visual" material="sh5_black" mesh="sh5_arm_l_link4"/>
+                    <body name="sh5_arm_l_link5" pos="-0.041004 0 -0.1489" gravcomp="1">
+                      <inertial pos="-4.95306e-05 0.0187957 -0.0983639" quat="0.838675 0.544584 0.00138926 -0.00713051" mass="1.34419" diaginertia="0.00169917 0.00156903 0.00116769"/>
+                      <joint name="sh5_arm_l_joint5" class="sh5_arm_l_joint5"/>
+                      <geom class="sh5_visual" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_l_link5"/>
+                      <body name="sh5_arm_l_link6" pos="0 0 -0.1041" gravcomp="1">
+                        <inertial pos="0.00038449 0.0194298 -0.0639456" quat="0.658925 -0.254422 0.24959 0.662414" mass="0.636234" diaginertia="0.00155561 0.00138897 0.00049676"/>
+                        <joint name="sh5_arm_l_joint6" class="sh5_arm_l_joint6" axis="0 1 0"/>
+                        <geom class="sh5_visual" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_l_link6"/>
+                        <body name="sh5_arm_l_link7" pos="0 0 -0.0885" gravcomp="1">
+                          <inertial pos="-0.00237181 0.00249345 -0.0980007" quat="0.707876 -0.0176581 -0.0477307 0.704501" mass="0.384359" diaginertia="0.00141022 0.00125626 0.000287964"/>
+                          <joint name="sh5_arm_l_joint7" class="sh5_arm_l_joint7" axis="1 0 0"/>
+                          <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_l_link7"/>
+                          <site name="sh5_lpalm" pos="0 0 -0.08" rgba="1 0 0 1"/>
+                          <site name="sh5_lpalm_palmar" pos="0 -0.1 -0.08" rgba="1 0 0 1"/>
+                          <site name="sh5_lpalm_front" pos="0 0 -0.18" rgba="1 0 0 1"/>
+                          <site name="sh5_lpalm_top" pos="0.1 0 -0.08" rgba="1 0 0 1"/>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+            <body name="sh5_arm_r_link1" pos="0 -0.1045 0" gravcomp="1">
+              <inertial pos="0.0162454 -0.115083 -0.000116015" quat="0.212043 0.665609 -0.229062 0.677889" mass="1.93395" diaginertia="0.00305635 0.00275332 0.00221466"/>
+              <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_r_link1"/>
+              <geom class="sh5_collision" pos="0 0 0" quat="1 0 0 0" mesh="sh5_arm_r_link1"/>
+              <body name="sh5_arm_r_link2" pos="0 -0.123 0" gravcomp="1">
+                <inertial pos="0.00904096 0.000105802 -0.144033" quat="0.707129 0.105833 0.108702 0.690617" mass="2.12414" diaginertia="0.0108559 0.0106863 0.00242145"/>
+                <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_r_link2"/>
+                <geom class="sh5_collision" pos="0 0 0" quat="1 0 0 0" mesh="sh5_arm_r_link2"/>
+                <body name="sh5_arm_r_link3" pos="0 0 -0.165" gravcomp="1">
+                  <inertial pos="-2.51092e-05 -0.0179472 -0.108765" quat="0.447823 0.894113 0.00400928 -0.000680335" mass="1.40774" diaginertia="0.00193273 0.0017314 0.00128994"/>
+                  <geom class="sh5_visual" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_r_link3"/>
+                  <geom class="sh5_collision" quat="1 0 0 0" mesh="sh5_arm_r_link3"/>
+                  <body name="sh5_arm_r_link4" pos="0.041004 0 -0.135" gravcomp="1">
+                    <inertial pos="4.39703e-05 -0.00978736 -0.137888" quat="0.984402 0.175809 0.00125565 -0.00649329" mass="1.51314" diaginertia="0.00636295 0.00628021 0.00133398"/>
+                    <geom class="sh5_visual" material="sh5_black" mesh="sh5_arm_r_link4"/>
+                    <geom class="sh5_collision" mesh="sh5_arm_r_link4"/>
+                    <body name="sh5_arm_r_link5" pos="-0.041004 0 -0.1489" gravcomp="1">
+                      <inertial pos="-2.62962e-05 -0.0187957 -0.0983871" quat="0.546043 0.837751 0.00318354 -0.000761107" mass="1.34419" diaginertia="0.00169762 0.00156986 0.00116911"/>
+                      <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_r_link5"/>
+                      <geom class="sh5_collision" pos="0 0 0" quat="1 0 0 0" mesh="sh5_arm_r_link5"/>
+                      <body name="sh5_arm_r_link6" pos="0 0 -0.1041" gravcomp="1">
+                        <inertial pos="0.000339839 -0.0194304 -0.0639459" quat="0.662489 0.249825 -0.2542 0.658846" mass="0.636234" diaginertia="0.00155564 0.00138901 0.000496769"/>
+                        <geom class="sh5_visual" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_r_link6"/>
+                        <geom class="sh5_collision" quat="1 0 0 0" mesh="sh5_arm_r_link6"/>
+                        <body name="sh5_arm_r_link7" pos="0 0 -0.0885" gravcomp="1">
+                          <inertial pos="-0.00242011 -0.00201564 -0.0911446" quat="0.703942 -0.0528198 -0.0236914 0.707894" mass="0.384359" diaginertia="0.00125471 0.0011001 0.000310982"/>
+                          <geom class="sh5_visual" pos="0 0 0" quat="1 0 0 0" material="sh5_black" mesh="sh5_arm_r_link7"/>
+                          <geom class="sh5_collision" pos="0 0 0" quat="1 0 0 0" mesh="sh5_arm_r_link7"/>
+                          <geom size="0.0115 0.021 0.021" pos="0.107944 0 -0.065588" quat="0.475435 -0.475435 0.523413 0.523413" type="box"/>
+                          <site name="sh5_rpalm" pos="0 0 -0.078" rgba="1 0 0 1"/>
+                          <site name="sh5_rpalm_palmar" pos="0 0.1 -0.078" rgba="1 0 0 1"/>
+                          <site name="sh5_rpalm_front" pos="0 0 -0.178" rgba="1 0 0 1"/>
+                          <site name="sh5_rpalm_top" pos="0.1 0 -0.078" rgba="1 0 0 1"/>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </frame>
+  </worldbody>
+
+  <contact>
+    <exclude body1="hx5_l_base" body2="finger_l_link1_1"/>
+    <exclude body1="finger_l_link1_1" body2="finger_l_link1_2"/>
+    <exclude body1="finger_l_link1_2" body2="finger_l_link1_3"/>
+    <exclude body1="finger_l_link1_3" body2="finger_l_link1_4"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link2_1"/>
+    <exclude body1="finger_l_link2_1" body2="finger_l_link2_2"/>
+    <exclude body1="finger_l_link2_2" body2="finger_l_link2_3"/>
+    <exclude body1="finger_l_link2_3" body2="finger_l_link2_4"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link3_1"/>
+    <exclude body1="finger_l_link3_1" body2="finger_l_link3_2"/>
+    <exclude body1="finger_l_link3_2" body2="finger_l_link3_3"/>
+    <exclude body1="finger_l_link3_3" body2="finger_l_link3_4"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link4_1"/>
+    <exclude body1="finger_l_link4_1" body2="finger_l_link4_2"/>
+    <exclude body1="finger_l_link4_2" body2="finger_l_link4_3"/>
+    <exclude body1="finger_l_link4_3" body2="finger_l_link4_4"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link5_1"/>
+    <exclude body1="finger_l_link5_1" body2="finger_l_link5_2"/>
+    <exclude body1="finger_l_link5_2" body2="finger_l_link5_3"/>
+    <exclude body1="finger_l_link5_3" body2="finger_l_link5_4"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link1_2"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link2_2"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link3_2"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link4_2"/>
+    <exclude body1="hx5_l_base" body2="finger_l_link5_2"/>
+    <exclude body1="hx5_l_base" body2="sh5_arm_l_link7"/>
+    <exclude body1="sh5_l_arm_part" body2="sh5_arm_l_link7"/>
+    <exclude body1="hx5_l_base" body2="sh5_arm_l_link6"/>
+    <exclude body1="sh5_l_arm_part" body2="sh5_arm_l_link6"/>
+    <exclude body1="hx5_l_base" body2="sh5_arm_l_link5"/>
+    <exclude body1="sh5_l_arm_part" body2="sh5_arm_l_link5"/>
+  </contact>
+
+  <equality>
+    <weld name="sh5_arm_hand_mount" body1="sh5_arm_l_link7" body2="hx5_l_base" relpose="0 0 -0.078 0 -0.707107 0.707107 0" solref="0.004" solimp="0.99 0.999"/>
+  </equality>
+
+  <actuator>
+    <general name="finger_lh_joint1_1" class="thumb_l_cmc" joint="finger_lh_joint1_1" ctrlrange="-1.5708 1.5708" gainprm="12" biasprm="0 -12 -0.7245"/>
+    <general name="finger_lh_joint1_2" class="thumb_l_mcp_yaw" joint="finger_lh_joint1_2" ctrlrange="0 3.1416" gainprm="12" biasprm="0 -12 -0.8178"/>
+    <general name="finger_lh_joint1_3" class="thumb_l_mcp_pitch" joint="finger_lh_joint1_3" ctrlrange="-1.5708 0" gainprm="12" biasprm="0 -12 -0.7256"/>
+    <general name="finger_lh_joint1_4" class="thumb_l_ip" joint="finger_lh_joint1_4" ctrlrange="-1.5708 0" gainprm="12" biasprm="0 -12 -0.69"/>
+    <general name="finger_lh_joint2_1" class="finger_mcp" joint="finger_lh_joint2_1" ctrlrange="-0.6109 0.6109" gainprm="12" biasprm="0 -12 -0.6477"/>
+    <general name="finger_lh_joint2_2" class="finger_pip" joint="finger_lh_joint2_2" ctrlrange="0 2.0071" gainprm="12" biasprm="0 -12 -0.8408"/>
+    <general name="finger_lh_joint2_3" class="finger_dip" joint="finger_lh_joint2_3" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.7357"/>
+    <general name="finger_lh_joint2_4" class="finger_tip" joint="finger_lh_joint2_4" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.7565"/>
+    <general name="finger_lh_joint3_1" class="finger_mcp" joint="finger_lh_joint3_1" ctrlrange="-0.6109 0.6109" gainprm="12" biasprm="0 -12 -0.682"/>
+    <general name="finger_lh_joint3_2" class="finger_pip" joint="finger_lh_joint3_2" ctrlrange="0 2.0071" gainprm="12" biasprm="0 -12 -0.8396"/>
+    <general name="finger_lh_joint3_3" class="finger_dip" joint="finger_lh_joint3_3" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.713"/>
+    <general name="finger_lh_joint3_4" class="finger_tip" joint="finger_lh_joint3_4" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.7045"/>
+    <general name="finger_lh_joint4_1" class="finger_mcp" joint="finger_lh_joint4_1" ctrlrange="-0.6109 0.6109" gainprm="12" biasprm="0 -12 -0.7594"/>
+    <general name="finger_lh_joint4_2" class="finger_pip" joint="finger_lh_joint4_2" ctrlrange="0 2.0071" gainprm="12" biasprm="0 -12 -0.7844"/>
+    <general name="finger_lh_joint4_3" class="finger_dip" joint="finger_lh_joint4_3" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.7079"/>
+    <general name="finger_lh_joint4_4" class="finger_tip" joint="finger_lh_joint4_4" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.7399"/>
+    <general name="finger_lh_joint5_1" class="finger_mcp" joint="finger_lh_joint5_1" ctrlrange="-0.6109 0.6109" gainprm="12" biasprm="0 -12 -0.783"/>
+    <general name="finger_lh_joint5_2" class="finger_pip" joint="finger_lh_joint5_2" ctrlrange="0 2.0071" gainprm="12" biasprm="0 -12 -0.9352"/>
+    <general name="finger_lh_joint5_3" class="finger_dip" joint="finger_lh_joint5_3" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.7285"/>
+    <general name="finger_lh_joint5_4" class="finger_tip" joint="finger_lh_joint5_4" ctrlrange="0 1.5708" gainprm="12" biasprm="0 -12 -0.7519"/>
+    <general name="sh5_arm_l_joint1" joint="sh5_arm_l_joint1" ctrlrange="-3.14 3.14" forcerange="-100 100" biastype="affine" gainprm="3000" biasprm="0 -3000 -310.8"/>
+    <general name="sh5_arm_l_joint2" joint="sh5_arm_l_joint2" ctrlrange="0 3.14" forcerange="-100 100" biastype="affine" gainprm="3000" biasprm="0 -3000 -309.3"/>
+    <general name="sh5_arm_l_joint3" joint="sh5_arm_l_joint3" ctrlrange="-3.14 3.14" forcerange="-100 100" biastype="affine" gainprm="3000" biasprm="0 -3000 -318.5"/>
+    <general name="sh5_arm_l_joint4" joint="sh5_arm_l_joint4" ctrlrange="-2.9361 1.0786" forcerange="-100 100" biastype="affine" gainprm="3000" biasprm="0 -3000 -318.1"/>
+    <general name="sh5_arm_l_joint5" joint="sh5_arm_l_joint5" ctrlrange="-3.14 3.14" forcerange="-100 100" biastype="affine" gainprm="3000" biasprm="0 -3000 -308.4"/>
+    <general name="sh5_arm_l_joint6" joint="sh5_arm_l_joint6" ctrlrange="-1.57 1.57" forcerange="-100 100" biastype="affine" gainprm="3000" biasprm="0 -3000 -323.6"/>
+    <general name="sh5_arm_l_joint7" joint="sh5_arm_l_joint7" ctrlrange="-1.8201 1.5804" forcerange="-100 100" biastype="affine" gainprm="3000" biasprm="0 -3000 -155.4"/>
+  </actuator>
+
+  <sensor>
+    <touch site="sh5_lh_0_touch" name="ffw_sh5_lh_0_touch"/>
+    <touch site="sh5_l_arm_part_touch" name="ffw_sh5_l_arm_part_touch"/>
+    <touch site="sh5_lh_1_touch" name="ffw_sh5_lh_1_touch"/>
+    <touch site="sh5_lh_2_touch" name="ffw_sh5_lh_2_touch"/>
+    <touch site="sh5_lh_3_touch" name="ffw_sh5_lh_3_touch"/>
+    <touch site="sh5_lh_4_touch" name="ffw_sh5_lh_4_touch"/>
+    <touch site="sh5_lh_5_touch" name="ffw_sh5_lh_5_touch"/>
+    <touch site="sh5_lh_6_touch" name="ffw_sh5_lh_6_touch"/>
+    <touch site="sh5_lh_7_touch" name="ffw_sh5_lh_7_touch"/>
+    <touch site="sh5_lh_8_touch" name="ffw_sh5_lh_8_touch"/>
+    <touch site="sh5_lh_9_touch" name="ffw_sh5_lh_9_touch"/>
+    <touch site="sh5_lh_10_touch" name="ffw_sh5_lh_10_touch"/>
+    <touch site="sh5_lh_11_touch" name="ffw_sh5_lh_11_touch"/>
+    <touch site="sh5_lh_12_touch" name="ffw_sh5_lh_12_touch"/>
+    <touch site="sh5_lh_13_touch" name="ffw_sh5_lh_13_touch"/>
+    <touch site="sh5_lh_14_touch" name="ffw_sh5_lh_14_touch"/>
+    <touch site="sh5_lh_15_touch" name="ffw_sh5_lh_15_touch"/>
+    <contact body1="hx5_l_base" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_0_self_coll"/>
+    <contact body1="finger_l_link1_2" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_1_self_coll"/>
+    <contact body1="finger_l_link1_3" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_2_self_coll"/>
+    <contact body1="finger_l_link1_4" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_3_self_coll"/>
+    <contact body1="finger_l_link2_2" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_4_self_coll"/>
+    <contact body1="finger_l_link2_3" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_5_self_coll"/>
+    <contact body1="finger_l_link2_4" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_6_self_coll"/>
+    <contact body1="finger_l_link3_2" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_7_self_coll"/>
+    <contact body1="finger_l_link3_3" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_8_self_coll"/>
+    <contact body1="finger_l_link3_4" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_9_self_coll"/>
+    <contact body1="finger_l_link4_2" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_10_self_coll"/>
+    <contact body1="finger_l_link4_3" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_11_self_coll"/>
+    <contact body1="finger_l_link4_4" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_12_self_coll"/>
+    <contact body1="finger_l_link5_2" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_13_self_coll"/>
+    <contact body1="finger_l_link5_3" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_14_self_coll"/>
+    <contact body1="finger_l_link5_4" subtree2="hx5_l_base" data="found force pos normal" reduce="maxforce" name="ffw_sh5_lh_15_self_coll"/>
+  </sensor>
+</mujoco>

@@ -58,6 +58,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Type
 
 import mujoco as _mj
 import mujoco_warp as mjwarp
+from grit.util import mjwarp_compat
 import numpy as np
 import torch
 import warp as wp
@@ -69,6 +70,7 @@ from grit.util.warp_per_world_condition import (
     register_hand_pose_target,
 )
 from grit.training.hand_init import HandFingerInitializer
+from grit.training.arm_in_loop import ArmInLoopMixin
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -702,7 +704,7 @@ def _dynamic_target_switch_mask_kernel(
 # ──────────────────────────────────────────────────────────────────────────
 
 
-class SubEnvHandler:
+class SubEnvHandler(ArmInLoopMixin):
     """One sub-env's complete RL state (action, condition, kernels, buffers).
 
     Subclass per task and override:
@@ -1003,6 +1005,11 @@ class SubEnvHandler:
         # torch-side device handle (``self.device`` is a warp Device, which
         # is not accepted by torch.rand / torch.zeros etc.).
         self.torch_device = self.action_torch.device
+        # arm-in-loop (active only when the scene has arm actuators; otherwise a
+        # complete no-op) + the opt-in action / wrist-pose history obs blocks.
+        self._arm_setup()
+        self._act_hist_setup()
+        self._wrist_hist_setup()
 
         # GPU init kernels (reset_data + warp_pose_init_capture_launch).
         sampled_env.setup_warp_pose_init_kernels(hand_util)
@@ -1415,7 +1422,7 @@ class SubEnvHandler:
         if "last_action"  in s: wp.copy(self.last_action_wp,  s["last_action"])       # type: ignore
         for n, buf in s["cond"].items():                                              # type: ignore
             wp.copy(self.cond._fields[n]["gpu"], buf)
-        mjwarp.forward(self.m, self.d)
+        mjwarp_compat.forward(self.m, self.d)
 
     def reset(self) -> torch.Tensor:
         """Hard reset of all worlds in this sub-env."""
@@ -1439,10 +1446,13 @@ class SubEnvHandler:
         # at the canonical pose in every world (mirrors fix_wrist_pose).
         if not self._control_wrist:
             self.sampled_env.fix_wrist_pose_gpu(self.hand_util)
+        # arm-in-loop: replace the sampled wrist pose by a reachable arm posture
+        if self.arm_on:
+            self._arm_reset(masked=False)
 
     def _reset_finish(self) -> torch.Tensor:
         """``forward`` + episode buffers + task buffers + initial obs."""
-        mjwarp.forward(self.m, self.d)
+        mjwarp_compat.forward(self.m, self.d)
 
         self.ep_step_wp.zero_()   # all worlds start the episode clock at 0 (no random stagger)
         self.ep_idx_wp.zero_()
@@ -1459,6 +1469,8 @@ class SubEnvHandler:
         self._post_cond_update_hook(world_mask_np=None)
         # integ action: setpoint := qpos for all worlds (see applier comment; no-op in other modes)
         self.applier.sync_setpoint_to_qpos(None)
+        self._ctrl_delay_reset(masked=False)   # delay history := the command right after reset (no-op if off)
+        self._arm_obs_blocks_reset(masked=False)
         self._collect_obs_kernel()
         self._sanitize_obs()
         return self.obs_torch
@@ -1528,15 +1540,29 @@ class SubEnvHandler:
         # 1 zero-copy upload action (no-op if caller wrote into the action view).
         if action_torch.data_ptr() != self.action_torch.data_ptr():
             self.action_torch.copy_(action_torch)
+        self._wrist_action_filter()   # opt-in wrist-Δ EMA / rate penalty (no-op by default)
         # 2 apply Δ-action → mocap/ctrl, advance physics ``sim_nstep`` times.
         # ``_substep_sensor_hook`` (if any) is called every substep: an extension
         # point for sim-rate sampling of contact sensors to avoid Nyquist aliasing
         # (see the class attribute comment).
         self.applier.apply()
+        # arm-in-loop: wrist target (mocap) → IK → arm joint commands
+        if self.arm_on:
+            self._arm_apply()
+        if self._ah_k > 0:
+            self._act_hist_push()
+        if getattr(self, "_pt_prob", 0.0) > 0.0:
+            self._obj_perturb_apply()
+
+    def _step_once(self) -> None:
+        wp.capture_launch(self.capture_step.graph)
 
     def _step_physics(self) -> None:
         """Advance the (possibly shared) scene ``sim_nstep`` sub-steps."""
         _sub_hook = self._substep_sensor_hook
+        # arm sub-tick control loop / command delay own the substep loop when active
+        if self._arm_step_physics(self._step_once, _sub_hook):
+            return
         if _sub_hook is None:
             for _ in range(self.sim_nstep):
                 wp.capture_launch(self.capture_step.graph)
@@ -1552,6 +1578,7 @@ class SubEnvHandler:
         # so it MUST run before ``_update_ep_counters``.
         self._collect_reward_done_kernel()
         self._collect_success_kernel()
+        self._arm_step_rewards()      # opt-in arm-block reward terms (no-op by default)
         # 4. Mid-episode dynamic target switch (no-op unless the subclass sets
         # ``DYNAMIC_TARGET_ENABLED`` and implements ``_maybe_dynamic_target_switch``).
         # Runs BEFORE obs collection so a switched world's obs reflects the new
@@ -1747,6 +1774,10 @@ class SubEnvHandler:
         # same default pose anyway).
         if not self._control_wrist:
             self.sampled_env.fix_wrist_pose_gpu(self.hand_util)
+        # arm-in-loop: reachable arm posture for the done worlds (indexed writes;
+        # the snapshot restore below only touches non-done worlds)
+        if self.arm_on:
+            self._arm_reset(masked=True)
 
     def _pwr_restore(self) -> None:
         """Restore every non-done world from the snapshot (whole scene)."""
@@ -1780,6 +1811,8 @@ class SubEnvHandler:
 
         # integ action: align the setpoint of reset worlds with qpos (stale ctrl=0 → prevents force spikes)
         self.applier.sync_setpoint_to_qpos(self.done_mask_wp)
+        self._ctrl_delay_reset(masked=True)
+        self._arm_obs_blocks_reset(masked=True)
         self._collect_obs_kernel()
         self._sanitize_obs()
 

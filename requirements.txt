@@ -1,8 +1,12 @@
 # Core simulation stack — pinned to the versions the bundled checkpoints were
-# trained/validated with. See INSTALL.md for the CUDA-specific torch install.
-mujoco==3.11.0
-warp-lang==1.16.0
-mujoco-warp @ git+https://github.com/google-deepmind/mujoco_warp.git@dbc52e3ea69a63e14026e969cb055e0c3c2f0c83
+# validated with (they were trained on mujoco 3.11 and re-evaluated on 4.1). See INSTALL.md for the CUDA-specific torch install.
+# The [sysid] extra pulls in what mujoco.sysid (system identification) needs.
+mujoco[sysid]==4.1.0
+mujoco-warp==4.1.0
+# warp 1.18.0. If `wp.init()` reports "insufficient CUDA driver version" and lists only the cpu
+# device, the PyPI wheel is newer than your CUDA driver; on CUDA-12 drivers install the +cu12 wheel:
+#   pip install https://github.com/NVIDIA/warp/releases/download/v1.18.0/warp_lang-1.18.0+cu12-py3-none-manylinux_2_28_x86_64.whl
+warp-lang==1.18.0
 numpy==2.2.6
 # torch==2.10.0 (+cu128)  → install from the PyTorch index first (INSTALL.md §3)
 hydra-core==1.3.2

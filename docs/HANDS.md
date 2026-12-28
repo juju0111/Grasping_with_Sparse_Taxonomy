@@ -10,6 +10,7 @@
 | `wuji_hand2` | Wuji Hand 2 | 20 | `wuji_hand2/wuji_hand2_rh_w_fore_arm_touch_contact.xml` | |
 
 (Actuator counts are printed at env build as `action = 9 + n_ctrl`.) Only right hands are shipped.
+Exception: the ROBOTIS SH5 also ships a left hand and an arm-mounted variant for both sides — see [ARM.md](ARM.md).
 
 ## What a hand needs
 

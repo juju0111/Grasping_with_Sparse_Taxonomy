@@ -127,6 +127,15 @@ class Env_Orchestrator:
             for hand_type in self.hand_type_list:
                 util: hand_utils.HandUtils = hand_utils.HandUtils(hand_name, hand_type, home_dir)
                 attr_name: str = f"{hand_name}_{hand_type}_util"
+                # arm-in-loop (opt-in): swap the hand MJCF for its "robot arm + hand" variant.
+                # Hand-side names are identical; only arm joints/actuators are added.
+                if bool(self.overall_cfg.Training.get("arm_in_loop", False)):          # type: ignore
+                    # Training.hand_arm_xml_path in the run config wins over the hand config
+                    _arm_xml = (self.overall_cfg.Training.get("hand_arm_xml_path", None)          # type: ignore
+                                or util.hand_cfg.Training.get("hand_arm_xml_path", None))
+                    assert _arm_xml, (f"[arm_in_loop] {hand_name}_{hand_type}: no Training.hand_arm_xml_path "
+                                      f"in the hand config (arm-in-loop is available for robotis_sh5)")
+                    util.hand_xml_path = str(_arm_xml)
                 setattr(self, attr_name, util)    
                 self.hand_xml_dict[f"{hand_name}_{hand_type}"] = getattr(self, f"{hand_name}_{hand_type}_util").hand_xml_path
         self.hand_type_name_list = list(self.hand_xml_dict.keys()) 

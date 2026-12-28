@@ -78,6 +78,7 @@ from .fd_vel import (  # noqa: F401
     _wrist_translation_slow_kernel,
     _stage_action_jax_gate_kernel,
     _stage_wrist_lift_kernel,
+    _lift_z_cap_kernel,
     _zero_masked_lift_latch_kernel,
 )
 from .mixer import (  # noqa: F401
@@ -172,6 +173,7 @@ __all__ = [
     "_wrist_translation_slow_kernel",
     "_stage_action_jax_gate_kernel",
     "_stage_wrist_lift_kernel",
+    "_lift_z_cap_kernel",
     "_zero_masked_lift_latch_kernel",
     "_object_grasping_reward_mix_kernel",
     "_object_grasping_taxonomy_gather_kernel",

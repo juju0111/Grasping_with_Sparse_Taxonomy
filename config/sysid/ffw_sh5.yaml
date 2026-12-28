@@ -1,0 +1,141 @@
+# System identification config — ROBOTIS FFW-SH5 (lift, two 7-DoF arms, head, two SH5 hands).
+#   python scripts/sysid.py -c ffw_sh5 --groups arm_r
+# See docs/SYSID.md for the meaning of every key.
+
+# Kinematics and inertia come from this MJCF. Its servo values are the result of an earlier
+# identification, so the fit does not start from them but from the `start` table below.
+model_xml: asset/dextrous_hand/robotis_sh5/ffw_sh5_sysid.xml
+timestep: 0.002
+gravity_compensation: true      # the robot's joint controller cancels gravity
+contacts: false
+
+data:
+  dir: data/real_robot/sine     # sine excitation episodes recorded on the real robot
+  prefix: episode_sine
+  kind: sine_real
+
+collect:                        # used by scripts/sysid_collect_sim.py: pose the sines are centred on
+  home: {lift_joint: -0.1, head_joint1: 0.65, head_joint2: 0.0,
+         arm_r_joint1: 1.33, arm_r_joint4: -1.96, arm_r_joint6: -0.93,
+         arm_l_joint1: 1.33, arm_l_joint4: -1.96, arm_l_joint6: -0.93}
+
+groups:
+  arm_r:
+    joints: [arm_r_joint1, arm_r_joint2, arm_r_joint3, arm_r_joint4, arm_r_joint5, arm_r_joint6, arm_r_joint7]
+    drop_bodies: [left_wheel_steer, right_wheel_steer, rear_wheel_steer, head_link1, arm_l_link1]
+    unit: [mrad, 1000.0]
+    joint_limits: true
+    delay0: 0.11
+  arm_l:
+    joints: [arm_l_joint1, arm_l_joint2, arm_l_joint3, arm_l_joint4, arm_l_joint5, arm_l_joint6, arm_l_joint7]
+    drop_bodies: [left_wheel_steer, right_wheel_steer, rear_wheel_steer, head_link1, arm_r_link1]
+    unit: [mrad, 1000.0]
+    joint_limits: true
+    delay0: 0.07
+  head:
+    joints: [head_joint1, head_joint2]
+    drop_bodies: [left_wheel_steer, right_wheel_steer, rear_wheel_steer]
+    unit: [mrad, 1000.0]
+    joint_limits: true
+    delay0: 0.07
+  lift:
+    joints: [lift_joint]
+    drop_bodies: [left_wheel_steer, right_wheel_steer, rear_wheel_steer]
+    unit: [mm, 1000.0]
+    joint_limits: true
+    delay0: 0.07
+  hand_r:
+    joints: [finger_r_joint1, finger_r_joint2, finger_r_joint3, finger_r_joint4, finger_r_joint5, finger_r_joint6, finger_r_joint7,
+             finger_r_joint8, finger_r_joint9, finger_r_joint10, finger_r_joint11, finger_r_joint12, finger_r_joint13, finger_r_joint14,
+             finger_r_joint15, finger_r_joint16, finger_r_joint17, finger_r_joint18, finger_r_joint19, finger_r_joint20]
+    drop_bodies: [left_wheel_steer, right_wheel_steer, rear_wheel_steer]
+    unit: [mrad, 1000.0]
+    joint_limits: false    # the real fingers overshoot the modelled range when opening fast
+    delay0: 0.07
+    segments:                 # free-form recordings (teleoperation) cut into pieces; pass --segments-dir
+      prefix: episode_quest
+      contact: [robot/pressure, 30.0, 1]      # drop times with fingertip pressure above the threshold
+      selfcollision_bodies: [finger_r_, hx5_r, hand_r]
+  hand_l:
+    joints: [finger_l_joint1, finger_l_joint2, finger_l_joint3, finger_l_joint4, finger_l_joint5, finger_l_joint6, finger_l_joint7,
+             finger_l_joint8, finger_l_joint9, finger_l_joint10, finger_l_joint11, finger_l_joint12, finger_l_joint13, finger_l_joint14,
+             finger_l_joint15, finger_l_joint16, finger_l_joint17, finger_l_joint18, finger_l_joint19, finger_l_joint20]
+    drop_bodies: [left_wheel_steer, right_wheel_steer, rear_wheel_steer]
+    unit: [mrad, 1000.0]
+    joint_limits: false    # the real fingers overshoot the modelled range when opening fast
+    delay0: 0.07
+    segments:                 # free-form recordings (teleoperation) cut into pieces; pass --segments-dir
+      prefix: episode_quest
+      contact: [robot/pressure, 30.0, 0]      # drop times with fingertip pressure above the threshold
+      selfcollision_bodies: [finger_l_, hx5_l, hand_l]
+
+# Servo values the identification starts from, and the kp it keeps fixed. These are the gains of
+# the simulator the result is meant for (arms kp 3000, lift kp 1e6, fingers kp 12); kv already
+# includes the joint damping (damping is folded into kv and set to 0).
+start:
+  arm_r_joint1:    {kp: 3000, kv: 130, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_r_joint2:    {kp: 3000, kv: 130, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_r_joint3:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_r_joint4:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_r_joint5:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_r_joint6:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_r_joint7:    {kp: 3000, kv: 103, armature: 0.1, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_l_joint1:    {kp: 3000, kv: 130, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_l_joint2:    {kp: 3000, kv: 130, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_l_joint3:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_l_joint4:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_l_joint5:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_l_joint6:    {kp: 3000, kv: 120, armature: 0.5, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  arm_l_joint7:    {kp: 3000, kv: 103, armature: 0.1, frictionloss: 0.1, damping: 0, forcerange: [-100, 100]}
+  head_joint1:     {kp: 200, kv: 14.5735, armature: 0.1, frictionloss: 0.1, damping: 0, forcerange: [-10, 10]}
+  head_joint2:     {kp: 200, kv: 14.4618, armature: 0.1, frictionloss: 0.1, damping: 0, forcerange: [-10, 10]}
+  lift_joint:      {kp: 1e+06, kv: 5100, armature: 10, frictionloss: 100, damping: 0, forcerange: [-200000, 200000]}
+  finger_r_joint1: {kp: 12, kv: 2.5546, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint2: {kp: 12, kv: 2.55458, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint3: {kp: 12, kv: 2.55132, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint4: {kp: 12, kv: 2.54955, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint5: {kp: 12, kv: 2.55699, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint6: {kp: 12, kv: 2.55315, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint7: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint8: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint9: {kp: 12, kv: 2.55698, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint10: {kp: 12, kv: 2.55315, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint11: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint12: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint13: {kp: 12, kv: 2.55698, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint14: {kp: 12, kv: 2.55315, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint15: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint16: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint17: {kp: 12, kv: 2.557, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint18: {kp: 12, kv: 2.55316, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint19: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_r_joint20: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint1: {kp: 12, kv: 2.5546, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint2: {kp: 12, kv: 2.55458, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint3: {kp: 12, kv: 2.55132, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint4: {kp: 12, kv: 2.54955, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint5: {kp: 12, kv: 2.55699, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint6: {kp: 12, kv: 2.55315, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint7: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint8: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint9: {kp: 12, kv: 2.55698, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint10: {kp: 12, kv: 2.55315, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint11: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint12: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint13: {kp: 12, kv: 2.55698, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint14: {kp: 12, kv: 2.55315, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint15: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint16: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint17: {kp: 12, kv: 2.557, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint18: {kp: 12, kv: 2.55316, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint19: {kp: 12, kv: 2.5502, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+  finger_l_joint20: {kp: 12, kv: 2.54929, armature: 0.05, frictionloss: 0.05, damping: 0, forcerange: [-2, 2]}
+
+# Search ranges. First entry whose regex matches the joint name wins.
+bounds:
+  - {match: 'arm_[rl]_joint[12]', kp: [250, 25000], kv: [5, 3000], armature: [0.025, 25], frictionloss: [0, 40], damping: [0, 2000]}
+  - {match: 'arm_[rl]_joint[3456]', kp: [250, 25000], kv: [5, 2500], armature: [0.025, 25], frictionloss: [0, 25], damping: [0, 1500]}
+  - {match: 'arm_[rl]_joint[7]', kp: [100, 20000], kv: [1, 1000], armature: [0.01, 10], frictionloss: [0, 20], damping: [0, 600]}
+  - {match: 'head_joint\d', kp: [10, 2000], kv: [0.1, 200], armature: [0.001, 2], frictionloss: [0, 5], damping: [0, 100]}
+  - {match: 'lift_joint', kp: [100000, 1e+08], kv: [1000, 1e+07], armature: [10, 200000], frictionloss: [0, 300000], damping: [0, 1e+07]}
+  - {match: 'finger_[rl]_joint\d+', kp: [0.6, 120], kv: [0.006, 18], armature: [6e-05, 0.3], frictionloss: [0, 1.8], damping: [0, 12]}

@@ -22,10 +22,11 @@ from typing import Optional
 from etils import epath
 import mujoco
 import mujoco_warp as mjwarp
+from grit.util import mjwarp_compat
 import warp as wp
 import dataclasses
 
-from grit.util.utils import print_red
+from grit.util.utils import print_red, print_blue
 from grit.util.hand_utils import merge_mjcfs   # routes outputs into XML_OUTPUT_DIR
 from grit.util.sim_core.utils import farthest_point_sampling
 
@@ -695,6 +696,20 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
         self.parent_xml_path = self._merge_scene_xml(_xml_dir)   # hook (DualHandSubEnv adds the 2nd hand)
         self.parent_spec = mujoco.MjSpec.from_file(self.parent_xml_path) # type: ignore
 
+        # ── Table shift (yaml ``Training.table_offset``, default null) ──────────
+        # Moves the body "base_table" of a with_table scene by [x y z] (the asset
+        # is untouched). The arm-in-loop scene uses it to keep the robot base
+        # outside the table footprint.
+        _toff = self.overall_cfg.Training.get("table_offset", None) if self.overall_cfg.Training.get("with_table", False) else None
+        if _toff is not None:
+            _toff = np.asarray([float(v) for v in _toff], dtype=float)
+            _tb = next((b for b in self.parent_spec.bodies if b.name == "base_table"), None)
+            if _tb is None:
+                print_red("[table_offset] body 'base_table' not found in the merged scene — ignored")
+            elif np.any(np.abs(_toff) > 0):
+                _tb.pos = np.asarray(_tb.pos, dtype=float) + _toff
+                print_blue(f"[table_offset] 'base_table' moved by {_toff.tolist()} → pos {np.round(_tb.pos, 3).tolist()}")
+
         # Collision-hull vertex cap — spec stage (for the variant spec.compile() path).
         # See the hand_utils.apply_maxhullvert docstring for details.
         hand_utils.apply_maxhullvert(self.overall_cfg, spec=self.parent_spec)
@@ -837,6 +852,25 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
         self.nbody = self.mjm.nbody
         self.nsensor = self.mjm.nsensor
 
+        # ── arm-in-loop: when the scene has arm joints (``sh5_arm_*``) the action
+        # applier is restricted to the hand actuators. The policy action stays
+        # [Δxyz | Δrot6d | Δfinger]; the arm actuators are filled by the IK
+        # (grit/training/arm_in_loop.py). Scenes without an arm leave
+        # ``arm_act_ids`` empty and ``applier_act_ids`` undefined → unchanged.
+        _arm_act, _hand_act = [], []
+        for _a in range(int(self.mjm.nu)):
+            _jn = ""
+            if int(self.mjm.actuator_trntype[_a]) == int(mujoco.mjtTrn.mjTRN_JOINT):    # type: ignore
+                _jn = mujoco.mj_id2name(self.mjm, mujoco.mjtObj.mjOBJ_JOINT,            # type: ignore
+                                        int(self.mjm.actuator_trnid[_a, 0])) or ""
+            (_arm_act if _jn.startswith(hand_utils.ARM_JOINT_PREFIX) else _hand_act).append(_a)
+        self.arm_act_ids = np.asarray(_arm_act, dtype=np.int32)
+        if len(_arm_act):
+            self.applier_act_ids = np.asarray(_hand_act, dtype=np.int32)
+            self.arm_joint_names = [
+                mujoco.mj_id2name(self.mjm, mujoco.mjtObj.mjOBJ_JOINT,                  # type: ignore
+                                  int(self.mjm.actuator_trnid[_a, 0])) for _a in _arm_act]
+
         # Model-driven ctrl→finger-joint index (overrides mis-authored rh_info —
         # e.g. shadow's identity list; see _apply_model_driven_ctrl_joint_idx).
         self._apply_model_driven_ctrl_joint_idx()
@@ -910,14 +944,44 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
             # slot any variant collides on is collision-enabled here.
             self._union_object_geom_collision_onto_skeleton()
 
+            # Training.arm_gravcomp = true | "body": gravity-compensate every body of the robot
+            # trees (kinematic trees that own an actuated joint — the arm and the welded
+            # hand) with body_gravcomp=1; objects and the table are excluded.
+            # "actuator" instead feeds the hand weight forward through the arm servos
+            # (ArmInLoopMixin._arm_gc_offset) and does not touch body_gravcomp.
+            _gcm = self.overall_cfg.Training.get("arm_gravcomp", False)
+            if (_gcm is True) or str(_gcm).lower() in ("true", "body"):
+                _m = self.mjm
+                _jb = [int(_m.jnt_bodyid[int(_m.actuator_trnid[a, 0])]) for a in range(_m.nu)
+                       if int(_m.actuator_trntype[a]) == int(mujoco.mjtTrn.mjTRN_JOINT)]   # type: ignore
+                _roots = {int(_m.body_rootid[b]) for b in _jb}
+                _bs = [b for b in range(1, _m.nbody) if int(_m.body_rootid[b]) in _roots]
+                _m.body_gravcomp[_bs] = 1.0
+                if self.verbose:
+                    print(f"[arm_gravcomp] {len(_bs)} bodies of robot tree roots {sorted(_roots)} gravity-compensated "
+                          f"(mass {float(np.asarray(_m.body_mass)[_bs].sum()):.1f} kg)")
+
             # Declare the MuJoCo Warp Model and Data
             self.m = mjwarp.put_model(self.mjm)
+            # MuJoCo Warp >= 3.12 prints a warning on EVERY step in which any world hits the
+            # solver / line-search iteration cap (each print is a GPU→host sync; with
+            # thousands of contact-rich worlds that is every step). Silence those two by
+            # default; GRIT_MJWARP_SOLVER_WARN=1 keeps them. Must happen before the first
+            # step / graph capture (the kernels bake the flag in).
+            if os.environ.get("GRIT_MJWARP_SOLVER_WARN", "0") != "1" and hasattr(self.m.opt, "warn_overflow"):
+                try:
+                    from mujoco_warp._src.types import OverflowType
+                    self.m.opt.warn_overflow &= ~int(OverflowType.ITERATIONS | OverflowType.LS_ITERATIONS)
+                except Exception:
+                    pass
             self.d = mjwarp.make_data(
                             self.mjm, 
                             nworld=self.NWORLD, 
                             nconmax=NCONMAX, 
                             njmax=NJMAX,
                             )
+
+            mjwarp_compat.attach_rotmats(self.d)   # MuJoCo Warp 4.x: Data has quaternions only
 
             self.heterogeneous_env_setup()
 
@@ -945,13 +1009,13 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
                     table_height    = self.table_height,
                     xy_offset_range = [-0.2, 0.2],
                 )
-                mjwarp.forward(self.m, self.d)  # update kinematics to new poses
+                mjwarp_compat.forward(self.m, self.d)  # update kinematics to new poses
 
                 with wp.ScopedCapture() as self.capture_step:
-                    mjwarp.step(self.m, self.d)
+                    mjwarp_compat.step(self.m, self.d)
 
                 with wp.ScopedCapture() as self.capture_forward:
-                    mjwarp.forward(self.m, self.d)
+                    mjwarp_compat.forward(self.m, self.d)
 
     def get_hand_site_sensor_name(self): 
         self.hand_sensor_names = [n for n in self.mj_env.sensor_names if ("touch" in n) and ("rh_" in n or "lh_" in n or "arm_" in n)] 
@@ -986,7 +1050,9 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
             self.hand_sensor_names = canonical
             self.hand_site_name    = sites
         self.hand_joint_names = [n for n in self.mj_env.active_joint_names if "rh_" in n.lower() or "lh_" in n.lower()]
-        self.active_hand_joint_idx = np.array([self.hand_joint_names.index(n) for n in self.mj_env.active_joint_names]) 
+        # an arm-in-loop MJCF also has non-hand active joints (the arm) → hand joints only
+        self.active_hand_joint_idx = np.array([self.hand_joint_names.index(n) for n in self.mj_env.active_joint_names
+                                               if n in self.hand_joint_names])
         self.hand_ctrl_names = [n for n in self.mj_env.ctrl_names if "rh_" in n.lower() or "lh_" in n.lower()] 
 
     def get_hand_sensor_site_id_list(self): 
@@ -2301,7 +2367,7 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
             # For debugging, print here before entering JAX:
             
             for i in range(self.N_STEPS):
-                mjwarp.step(self.m, self.d)
+                mjwarp_compat.step(self.m, self.d)
             
             wp.copy(qpos_out, self.d.qpos)
             wp.copy(qvel_out, self.d.qvel)
@@ -3080,9 +3146,9 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
         Call ORDER:
             mjwarp.reset_data(m, d)
             self.warp_obj_pose_init(...)
-            mjwarp.forward(m, d)            # ← required so d.xpos reflects new obj poses
+            mjwarp_compat.forward(m, d)            # ← required so d.xpos reflects new obj poses
             self.warp_wrist_pose_init(hand_util)
-            mjwarp.forward(m, d)            # ← refresh kinematics after wrist write
+            mjwarp_compat.forward(m, d)            # ← refresh kinematics after wrist write
             wp.ScopedCapture(...)           # only after all init writes are done
 
         Args:
@@ -3492,7 +3558,7 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
         GPU-kernel version of warp_wrist_pose_init() — no host roundtrip.
 
         Pre-condition: d.xpos / d.xmat must reflect the CURRENT object poses
-        (i.e. call mjwarp.forward(m, d) after warp_obj_pose_init_kernel before
+        (i.e. call mjwarp_compat.forward(m, d) after warp_obj_pose_init_kernel before
         invoking this).
 
         Two init branches per world (sampled per-world from the GPU RNG):
@@ -3583,7 +3649,7 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
 
         # Initial forward to populate xpos/xmat consistent with current qpos
         # (so the very first captured-graph launch reads a sensible pose).
-        mjwarp.forward(self.m, self.d)
+        mjwarp_compat.forward(self.m, self.d)
 
         with wp.ScopedCapture() as cap:
             wp.launch(
@@ -3601,7 +3667,7 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
                     self.d.qvel,
                 ],
             )
-            mjwarp.forward(self.m, self.d)
+            mjwarp_compat.forward(self.m, self.d)
             wp.launch(
                 _grit_warp_wrist_pose_init_kernel, dim=self.NWORLD,
                 inputs=[
@@ -3636,7 +3702,7 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
                     self.d.mocap_quat,
                 ],
             )
-            mjwarp.forward(self.m, self.d)
+            mjwarp_compat.forward(self.m, self.d)
             # ── Floor lift-out post-pass: read the per-world deepest hand↔floor
             # penetration from the contacts computed by the forward above and raise
             # the wrist (+mocap) z by that amount. Only penetrating worlds (~6%) are
@@ -3661,7 +3727,7 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
                         self.d.qpos, self.d.mocap_pos,
                     ],
                 )
-                mjwarp.forward(self.m, self.d)
+                mjwarp_compat.forward(self.m, self.d)
         self._gpu_init_capture = cap
 
     def warp_pose_init_capture_launch(self) -> None:
@@ -4041,6 +4107,10 @@ class SingleHandSubEnv(ObjPcdGpuMixin, abc.ABC):
         """Build the target ghost; return True if the task exposes one.
         Single-hand → the handler's target pose (``eval_ghost_targets``)."""
         if handler.eval_ghost_targets() is None:
+            return False
+        if len(getattr(self, "arm_act_ids", ())) > 0:
+            # arm-in-loop scene: the ghost model would be the whole arm + hand, and a
+            # free-floating target hand has no meaning there → no ghost overlay.
             return False
         self.setup_ghost_hand_model(rgba=rgba)
         return True

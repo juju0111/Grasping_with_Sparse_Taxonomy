@@ -31,10 +31,22 @@ pip install -r requirements.txt
 ```
 
 `requirements.txt` pins the exact combination the bundled checkpoints were
-produced with: `mujoco==3.11.0`, `warp-lang==1.16.0` and `mujoco-warp` at git
-commit `dbc52e3e` (installed straight from GitHub — needs `git`). Other
-`mujoco`/`mujoco-warp` pairs will usually work but are not validated; keep the
-two at the same major.minor.
+validated with: `mujoco[sysid]==4.1.0`, `mujoco-warp==4.1.0` and `warp-lang==1.18.0`. Keep `mujoco` and
+`mujoco-warp` at the same major.minor. MuJoCo Warp 3.17 also still works (4.x dropped the
+rotation matrices from its `Data`; `grit/util/mjwarp_compat.py` rebuilds them from the
+quaternions and is a pass-through on 3.x), but it is no longer the validated combination and
+has no `mujoco.sysid`.
+
+The bundled teachers were trained on `mujoco==3.11.0` and re-evaluated on 4.1 (README
+numbers; within about 2 points of the 3.11 results, Wuji Hand 2 about 3 points lower).
+
+**CUDA 12 drivers:** PyPI `warp-lang` wheels may target a newer CUDA than your driver. If `wp.init()` prints
+`insufficient CUDA driver version` and lists only the `cpu` device, everything still runs — on
+the CPU, orders of magnitude slower. Install the CUDA-12 build instead:
+
+```bash
+pip install https://github.com/NVIDIA/warp/releases/download/v1.18.0/warp_lang-1.18.0+cu12-py3-none-manylinux_2_28_x86_64.whl
+```
 
 Verify:
 
@@ -84,4 +96,4 @@ after `wandb login`.
 | `batch_size*num_minibatch=… cannot exceed NWORLD*unroll_length` | you lowered `nworld`; lower `training.batch_size` / `training.num_minibatch` too |
 | CUDA OOM at env build | lower `nworld` (2048 default ≈ 6–8 GB) or `n_sub_env` |
 | `SAVE_DIR not found` in evaluate.py | pass `--save-dir <dir>` or the exact `--name-suffix` the training run printed |
-| `mujoco_warp` API errors | you are not on the pinned commit — reinstall from `requirements.txt` |
+| `mujoco_warp` API errors | you are not on the pinned versions — reinstall from `requirements.txt` |

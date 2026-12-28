@@ -244,10 +244,15 @@ def load_checkpoint(
         ckpt_obs    = int(blob["obs_dim"])
         ckpt_action = int(blob["action_dim"])
         if expected_obs_dim is not None:
-            assert ckpt_obs == int(expected_obs_dim), (
+            # A *smaller* ckpt obs is allowed: obs-extension warm start (see below).
+            assert ckpt_obs <= int(expected_obs_dim), (
                 f"obs_dim mismatch: ckpt={ckpt_obs} vs env={expected_obs_dim} "
                 f"({path.name})"
             )
+            if ckpt_obs != int(expected_obs_dim):
+                print(f"  [ckpt] obs_dim {ckpt_obs} → {int(expected_obs_dim)} "
+                      f"(+{int(expected_obs_dim) - ckpt_obs}): obs-extension warm start "
+                      f"— zero input columns are inserted into the first layers")
         if expected_action_dim is not None:
             assert ckpt_action == int(expected_action_dim), (
                 f"action_dim mismatch: ckpt={ckpt_action} vs env={expected_action_dim} "
@@ -278,6 +283,16 @@ def load_checkpoint(
     # ``critic_warmup_iters`` anyway.
     _sd  = blob["model_state_dict"]
     _cur = policy.state_dict()
+    # Obs-extension warm start: when the env appends N columns at the end of the
+    # actor's base obs block (in front of the BPS tail — e.g. the arm-in-loop
+    # arm_state / act_hist / wrist_hist blocks), first-layer weights whose input
+    # grew are not dropped; N zero **columns are inserted** instead:
+    # [0:P] kept · [P:P+N] = 0 · [P:] → [P+N:], with P = old actor base width
+    # (= old input width − bps_latent). The loaded policy therefore starts out
+    # exactly equal to the source policy and learns to use the new columns.
+    _raw_ins = (int(expected_obs_dim) - int(blob["obs_dim"])) if expected_obs_dim is not None else None
+    if _raw_ins:
+        _sd = _expand_obs_columns(_sd, _cur, policy, raw_n_ins=_raw_ins)
     _skip = [k for k, v in _sd.items()
              if k in _cur and tuple(_cur[k].shape) != tuple(v.shape)]
     if _skip:
@@ -293,6 +308,54 @@ def load_checkpoint(
             optimizer.load_state_dict(opt_sd)
 
     return blob
+
+
+def _expand_obs_columns(sd: Dict[str, Any], cur: Dict[str, Any], policy,
+                        insert_at: Optional[int] = None, raw_n_ins: Optional[int] = None) -> Dict[str, Any]:
+    """Insert zero input columns into first-layer weights (and obs-normalizer
+    statistics) whose input dim grew — see ``load_checkpoint``. Returns a new
+    state dict; ``sd`` is returned untouched when nothing matches.
+
+    ``insert_at``: insertion column in the *old* obs. None → end of the old actor
+    base block (= old actor input width − ``policy.bps_latent_dim``)."""
+    latent = int(getattr(policy, "bps_latent_dim", 0) or 0)
+    actor_key = next((k for k in sd if k.endswith("actor_trunk.main_trunk.0.weight")), None) \
+        or next((k for k in sd if k.endswith("actor_trunk.0.weight")), None)
+    if actor_key is None or actor_key not in cur:
+        return sd
+    old_in, new_in = int(sd[actor_key].shape[1]), int(cur[actor_key].shape[1])
+    if new_in <= old_in:
+        return sd
+    n_actor = new_in - old_in
+    p_ins = (old_in - latent) if insert_at is None else int(insert_at)
+    n_raw = int(raw_n_ins) if (raw_n_ins is not None and int(raw_n_ins) > 0) else n_actor
+    out = dict(sd); done = []
+    for k, v in sd.items():
+        if k not in cur:
+            continue
+        cs = tuple(cur[k].shape)
+        if v.ndim == 2:
+            n_ins = cs[1] - v.shape[1]
+            if cs[0] != v.shape[0] or n_ins <= 0 or p_ins > v.shape[1] or n_ins not in (n_actor, n_raw):
+                continue
+            w = torch.zeros(cs, dtype=v.dtype, device=v.device)
+            w[:, :p_ins] = v[:, :p_ins]
+            w[:, p_ins + n_ins:] = v[:, p_ins:]
+            out[k] = w; done.append(k)
+        elif v.ndim == 1 and "normalizer" in k:
+            n_ins = cs[0] - v.shape[0]
+            if n_ins not in (n_actor, n_raw) or n_ins <= 0 or p_ins > v.shape[0]:
+                continue
+            fill = torch.zeros((n_ins,), dtype=v.dtype, device=v.device)
+            if "var" in k or "std" in k:
+                fill[:] = 1
+            elif "mean" not in k:      # e.g. the passthrough mask — take the new env's values
+                fill = cur[k].detach().clone().to(device=v.device)[p_ins:p_ins + n_ins].to(v.dtype)
+            out[k] = torch.cat([v[:p_ins], fill, v[p_ins:]], dim=0); done.append(k)
+    if done:
+        print(f"  [ckpt] obs-extension remap: +{n_actor} columns (actor first layer) / "
+              f"+{n_raw} columns (raw obs) inserted at {p_ins} → {done}")
+    return out
 
 
 # ──────────────────────────────────────────────────────────────────────────

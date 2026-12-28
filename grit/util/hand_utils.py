@@ -159,8 +159,12 @@ def apply_maxhullvert(overall_cfg, spec=None, xml_path=None) -> int:
         import re
         with open(xml_path) as f:
             xml = f.read()
-        xml, n_sub = re.subn(r"<mesh (?!maxhullvert)",
-                             f'<mesh maxhullvert="{mhv}" ', xml)
+        # skip tags that already carry the attribute anywhere (newer MuJoCo
+        # versions serialize it themselves → a second copy is a parse error)
+        def _inject(mt):
+            tag = mt.group(0)
+            return tag if "maxhullvert" in tag else tag.replace("<mesh ", f'<mesh maxhullvert="{mhv}" ', 1)
+        xml, n_sub = re.subn(r"<mesh\b[^>]*>", _inject, xml)
         with open(xml_path, "w") as f:
             f.write(xml)
         print(f"[collision] maxhullvert={mhv} → {xml_path}: injected into {n_sub} mesh tags")
@@ -290,6 +294,11 @@ def get_hand_cfg(hand_name, hand_type):
 # Finger actuator gain override (servo tuning on a compiled MjModel)
 # ──────────────────────────────────────────────────────────────────────────
 
+# Joint-name prefix of the robot-arm joints in an arm-in-loop MJCF
+# (scripts/build_sh5_arm_hand_xml.py attaches the arm with this prefix).
+ARM_JOINT_PREFIX = "sh5_arm_"
+
+
 def apply_finger_gain_override(mjm, *, kp=None, kv=None, damping_scale=None,
                                kv_mode="critical", forcerange=None,
                                verbose=True) -> int:
@@ -329,6 +338,9 @@ def apply_finger_gain_override(mjm, *, kp=None, kv=None, damping_scale=None,
         if kp_old <= 0.0 or abs(float(mjm.actuator_biasprm[a, 1]) + kp_old) > 1e-6:
             continue
         jid = int(mjm.actuator_trnid[a, 0])
+        # arm-in-loop MJCF: arm actuators are not finger actuators — never retuned here.
+        if (mujoco.mj_id2name(mjm, mujoco.mjtObj.mjOBJ_JOINT, jid) or "").startswith(ARM_JOINT_PREFIX):
+            continue
         dof = int(mjm.jnt_dofadr[jid])
         if damping_scale is not None:
             mjm.dof_damping[dof] *= damping_scale

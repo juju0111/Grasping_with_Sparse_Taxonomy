@@ -374,7 +374,7 @@ class GraspingCore(SubEnvHandler):
             "WRIST_SLOW_NEAR_M", "WRIST_SLOW_FAR_M", "WRIST_SLOW_FACTOR",
             "STAGE_ACTION_JAX_MODE", "LIFT_WRIST_RISE_CAP_M", "STAGE_FINGER_SLOW",
             "STAGE_TARGET_HOLD", "LIFT_TARGET_INTEGRATE",
-            "WRIST_TARGET_LEAD_MAX_M",
+            "WRIST_TARGET_LEAD_MAX_M", "LIFT_Z_CAP_M",
         ),
         "success": (
             "W_BONUS", "APPROACH_BONUS",
@@ -935,6 +935,9 @@ class GraspingCore(SubEnvHandler):
     STAGE_TARGET_HOLD:        bool  = True
     LIFT_TARGET_INTEGRATE:    bool  = True
     WRIST_TARGET_LEAD_MAX_M:  float = 0.03
+    # Lift-height cap (0 = off): once the object is LIFT_Z_CAP_M above its spawn
+    # height the wrist +z command is stripped (arm-in-loop: protects the arm workspace).
+    LIFT_Z_CAP_M:             float = 0.0
 
     # ── Success ──────────────────────────────────────────────────────────
     W_BONUS:             float = 0            
@@ -1122,7 +1125,10 @@ class GraspingCore(SubEnvHandler):
                 + 6
                 + self._n_sensors
                 + 6
-                + self.n_ctrl)
+                + self.n_ctrl
+                # opt-in arm-in-loop blocks (arm state · action history · wrist-pose
+                # history; all 0 wide unless enabled) — always the LAST core blocks
+                + int(self._arm_obs_blocks_dim()))
 
     @staticmethod
     def _count_contact_slots(contact_index: dict) -> int:
@@ -1155,7 +1161,7 @@ class GraspingCore(SubEnvHandler):
         # pre-processing (rule-based wrist-z lift curriculum) can read it, and
         # register this task's action pre-processor (the lift rule).
         self.applier.bind_stage_buffer(self.stage_wp)
-        self.applier.bind_action_preprocessor(self._apply_action_curriculum)
+        self.applier.bind_action_preprocessor(self._preprocess_action)
         # Wrist target-hold flag buffers: written by the stage kernel every step;
         # the apply kernel conditions the mocap write on them (0 = measured+Δ /
         # 1 = keep previous target / 2 = integrate target). Reset to 0 every step
@@ -2764,6 +2770,21 @@ class GraspingCore(SubEnvHandler):
         self._sanitize_obs()
         return self.obs_torch
 
+    def _preprocess_action(self, applier) -> None:
+        """Bound action pre-processor: the task curriculum (overridable) + the
+        optional ``LIFT_Z_CAP_M`` height cap, applied last so it also clips the
+        rule lift and the approach-stage policy command."""
+        self._apply_action_curriculum(applier)
+        cap = float(getattr(self, "LIFT_Z_CAP_M", 0.0) or 0.0)
+        if cap > 0.0:
+            wp.launch(
+                _lift_z_cap_kernel, dim=self.NWORLD,
+                inputs=[applier._gpu_action, self.d.xpos, self.d.xmat,
+                        self.cond.get("obj_p_init"),
+                        int(self.obj_body_id), int(self.wrist_body_id),
+                        int(applier.xyz_off), cap],
+            )
+
     def _apply_action_curriculum(self, applier) -> None:
         """Task action pre-processor (bound to the applier via
         ``bind_action_preprocessor``). Rule-based wrist-z lift that fires ONLY
@@ -2908,6 +2929,12 @@ class GraspingCore(SubEnvHandler):
         # actors set INCLUDE_EP_STAGE_IN_OBS=False; see _collect_obs_kernel).
         if self.INCLUDE_EP_STAGE_IN_OBS:
             terms.append(("ep_stage", 4))          # ep_step_norm + stage one-hot(3)
+        if int(self.arm_obs_dim) > 0:
+            terms.append(("arm_state", int(self.arm_obs_dim)))            # wrist tracking error 6 + joint-limit proximity 7
+        if int(self.act_hist_obs_dim) > 0:
+            terms.append(("act_hist", int(self.act_hist_obs_dim)))        # last K actions (newest first)
+        if int(self.wrist_hist_obs_dim) > 0:
+            terms.append(("wrist_hist", int(self.wrist_hist_obs_dim)))    # last K wrist poses (current wrist frame)
         out, off = [], 0
         for nm, ln in terms:
             out.append((nm, off, off + ln)); off += ln
@@ -3022,6 +3049,18 @@ class GraspingCore(SubEnvHandler):
             wp.launch(_stage_only_kernel, dim=NW,
                       inputs=[self.ep_step_wp, int(self.LIFT_STEP), int(self.HOLD_STEP),
                               self.stage_wp])
+
+        # opt-in arm-in-loop blocks, written from torch (last core blocks, so a
+        # wrist-only checkpoint warm-starts by inserting zero input columns here)
+        _na = int(self.arm_obs_dim)
+        if _na > 0:
+            self.obs_torch[:, off:off + _na] = self._arm_obs();                       off += _na
+        _nh = int(self.act_hist_obs_dim)
+        if _nh > 0:
+            self.obs_torch[:, off:off + _nh] = self._ah_buf.reshape(self._ah_buf.shape[0], -1); off += _nh
+        _nw = int(self.wrist_hist_obs_dim)
+        if _nw > 0:
+            self.obs_torch[:, off:off + _nw] = self._wrist_hist_obs();                 off += _nw
 
         assert off == self._core_obs_dim(), f"obs layout {off} != core obs_dim {self._core_obs_dim()}"
 

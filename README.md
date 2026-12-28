@@ -4,8 +4,8 @@
 
 ### GPU-parallel dexterous grasping RL with MuJoCo Warp — one env, many hands, teacher → deployable student
 
-[![MuJoCo](https://img.shields.io/badge/MuJoCo-3.11-blue)](https://github.com/google-deepmind/mujoco)
-[![MuJoCo Warp](https://img.shields.io/badge/MuJoCo%20Warp-dbc52e3-blue)](https://github.com/google-deepmind/mujoco_warp)
+[![MuJoCo](https://img.shields.io/badge/MuJoCo-4.1-blue)](https://github.com/google-deepmind/mujoco)
+[![MuJoCo Warp](https://img.shields.io/badge/MuJoCo%20Warp-4.1-blue)](https://github.com/google-deepmind/mujoco_warp)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%20cu128-ee4c2c)](https://pytorch.org)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -48,7 +48,7 @@
 ```bash
 conda create -n grit_share python=3.12 -y && conda activate grit_share
 pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchvision==0.25.0 torchaudio==2.10.0
-pip install -r requirements.txt            # mujoco 3.11 · mujoco-warp (pinned commit) · warp 1.16 · …
+pip install -r requirements.txt            # mujoco 4.1 · mujoco-warp 4.1 · warp 1.18 · …
 ```
 
 Full instructions (GPU/driver requirements, headless servers, common errors): [docs/INSTALL.md](docs/INSTALL.md).
@@ -117,12 +117,12 @@ deterministic policy); lift = object held ≥ 5 cm above its spawn at the end.
 
 | hand | actuators | success \| lift | checkpoint |
 |---|---|---|---|
-| Shadow Dexterous Hand | 18 | 93.3 % \| 95.8 % | `pretrained/shadow_grasping_teacher` |
-| Wonik Allegro | 16 | 92.3 % \| 96.8 % | `pretrained/allegro_grasping_teacher` |
-| Tesollo DG-5F | 20 | 89.6 % \| 94.3 % | `pretrained/tesollo_grasping_teacher` |
-| Wuji Hand 2 | 20 | 73.0 % \| 86.9 % | `pretrained/wuji_hand2_grasping_teacher` |
-| ROBOTIS FFW SH5 | 20 | 86.8 % \| 93.4 % | `pretrained/robotis_sh5_grasping_teacher` |
-| Inspire RH56 | 6 | 82.4 % \| 89.4 % | `pretrained/inspire_grasping_teacher` |
+| Shadow Dexterous Hand | 18 | 92.8 % \| 97.0 % | `pretrained/shadow_grasping_teacher` |
+| Wonik Allegro | 16 | 93.0 % \| 96.4 % | `pretrained/allegro_grasping_teacher` |
+| Tesollo DG-5F | 20 | 88.8 % \| 92.5 % | `pretrained/tesollo_grasping_teacher` |
+| Wuji Hand 2 | 20 | 70.7 % \| 83.6 % | `pretrained/wuji_hand2_grasping_teacher` |
+| ROBOTIS FFW SH5 | 20 | 87.4 % \| 93.6 % | `pretrained/robotis_sh5_grasping_teacher` |
+| Inspire RH56 | 6 | 83.5 % \| 90.1 % | `pretrained/inspire_grasping_teacher` |
 
 Each checkpoint directory holds `config.yaml` (the fully resolved run config) and
 `<hand>_<env>_<steps>.pt`; `evaluate.py` / `eval_success.py` / `distill.py` rebuild the exact
@@ -141,6 +141,8 @@ the lift band at the end), *lift* = object held ≥ 5 cm above its spawn.
 | [docs/EVAL.md](docs/EVAL.md) | viewer keys, success evaluation, video rendering |
 | [docs/GALLERY.md](docs/GALLERY.md) | per-hand rollouts, taxonomy clips, interactive picker |
 | [docs/HANDS.md](docs/HANDS.md) | the six released hands and how to add one |
+| [docs/ARM.md](docs/ARM.md) | hand mounted on a robot arm: IK in the loop, system-identified SH5 assets, arm teacher / student configs |
+| [docs/SYSID.md](docs/SYSID.md) | system identification: fit joint armature / friction / gains / delay of an MJCF to recorded robot trajectories, write the result back into the asset |
 
 ## :file_folder: Repository layout
 
@@ -150,18 +152,20 @@ Grasping_with_Sparse_Taxonomy/
 ├── config/
 │   ├── training/     # base.yaml → grasping_policy_async_best → …_w_ground_force → grasping_policy_teacher
 │   │                 # distill_teacher_to_student.yaml · grit_<hand>.yaml (env-only)
+│   ├── sysid/        # robot descriptions for system identification
 │   └── <hand>/       # per-hand env config (asset path, wrist body, gains)
-├── data/bps_basis_points.npz
+├── data/             # bps_basis_points.npz · real_robot/sine/ (FFW-SH5 excitation recordings)
 ├── docs/             # documentation + media
 ├── grit/
 │   ├── util/         # scene builder (HandUtils), CPU parser, warp kernels (action / cond / partial view), viewer
 │   │   ├── sim_core/ # self-contained MuJoCo parser / viewer / transforms / merge_mjcfs
 │   │   └── hand_info/<hand>/  # finger / site tables + grasp taxonomy annotations
 │   ├── model/        # policies (registry) + observation normaliser
+│   ├── sysid/        # system identification (mujoco.sysid): reduced model, fit, MJCF write-back, recorder, replay
 │   └── training/     # orchestrator (GPU scene), SubEnvHandler/BaseRLEnv, PPO, builders, checkpoint, evaluation
 │       └── rl_envs/  # grasping_core.py · grasping_teacher.py · grasping_student.py · grasping_kernels/
 ├── pretrained/       # bundled checkpoints
-└── scripts/          # train.py · distill.py · evaluate.py · eval_success.py · render_rollout.py · make_hero_gif.py · make_taxonomy_grid.py
+└── scripts/          # train.py · distill.py · evaluate.py · eval_success.py · render_rollout.py · sysid.py · sysid_collect_sim.py · …
 ```
 
 ## :bulb: How it works, briefly

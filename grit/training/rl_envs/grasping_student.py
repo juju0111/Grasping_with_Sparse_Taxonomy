@@ -233,6 +233,85 @@ class GraspingStudent(GraspingCore):
         assert c1 > c0, f"contact cols not contiguous: {terms}"
         return int(c0), int(c1 - c0)
 
+    # ── Fingertip tactile bool (opt-in: Training.student_tip_contact_obs) ────────
+    # For robots with binary fingertip tactile sensors. After the contact obs is
+    # masked (student_drop_contact), **only the obj_bool columns of the fingertip
+    # slots** are refilled with what such a sensor reports (obs dim / layout are
+    # unchanged, so teacher and checkpoints stay compatible):
+    #   bool = (object + self + table contact force, N) > thresh_n
+    #   · a real sensor cannot tell what it touches → the three families are summed
+    #   · force threshold = the sensor's detection floor (not "impulse > 0")
+    #   · DR: 1-tick delay probability / bit-flip probability
+    # Fingertip slots = contact slots whose body is not an ancestor of another slot
+    # body (leaf links), or given explicitly by ``student_tip_contact_slots``.
+    def _setup_tip_tactile(self, cfg_tr) -> None:
+        self._tip_on = bool(getattr(cfg_tr, "student_tip_contact_obs", False))
+        if not self._tip_on:
+            return
+        assert self._drop_contact, "student_tip_contact_obs requires student_drop_contact=true"
+        self._tip_thresh_n = float(getattr(cfg_tr, "student_tip_contact_thresh_n", 0.5))
+        self._tip_delay_p  = float(getattr(cfg_tr, "student_tip_contact_delay_prob", 0.0))
+        self._tip_flip_p   = float(getattr(cfg_tr, "student_tip_contact_flip_prob", 0.0))
+        slots = getattr(cfg_tr, "student_tip_contact_slots", None)
+        names = self._obj_contact_slot_body_names()
+        if slots is None:
+            import mujoco as _mj                                    # noqa: PLC0415
+            m = self.mjm
+            bids = [int(_mj.mj_name2id(m, _mj.mjtObj.mjOBJ_BODY, n)) for n in names]
+
+            def _is_ancestor(a, b):
+                p_ = int(m.body_parentid[b])
+                while p_ > 0:
+                    if p_ == a:
+                        return True
+                    p_ = int(m.body_parentid[p_])
+                return False
+            slots = [k for k, a in enumerate(bids)
+                     if not any(_is_ancestor(a, b) for b in set(bids) if b != a)]
+        self._tip_slots = [int(k) for k in slots]
+        n = int(self._n_obj_contact)
+        assert all(0 <= k < n for k in self._tip_slots), (self._tip_slots, n)
+        dev = self.torch_device
+        self._tip_cols = torch.tensor([self._contact_c0 + k for k in self._tip_slots], device=dev)
+        self._tip_idx  = torch.tensor(self._tip_slots, device=dev)
+        self._tip_prev = torch.zeros(self.NWORLD, len(self._tip_slots), device=dev)
+        print(f"[student-tip] fingertip tactile bool ON — slots {self._tip_slots} "
+              f"({[names[k] for k in self._tip_slots]}) thresh={self._tip_thresh_n} N "
+              f"delay_p={self._tip_delay_p} flip_p={self._tip_flip_p}")
+
+    def _obj_contact_slot_body_names(self):
+        """Hand body name of every object-contact slot, in slot order."""
+        import mujoco as _mj                                        # noqa: PLC0415
+        m = self.mjm
+        out = []
+        idx = getattr(self.sampled_env, "contact_sensor_for_object_index", {}) or {}
+        for name, (adr, dim, num) in idx.items():
+            if num <= 0 or dim <= 0 or (dim % num) != 0 or (dim // num) not in (7, 10):
+                continue
+            sid = int(_mj.mj_name2id(m, _mj.mjtObj.mjOBJ_SENSOR, name))
+            ot, oid = int(m.sensor_objtype[sid]), int(m.sensor_objid[sid])
+            if ot == int(_mj.mjtObj.mjOBJ_SITE):
+                oid = int(m.site_bodyid[oid])
+            out.append(_mj.mj_id2name(m, _mj.mjtObj.mjOBJ_BODY, oid))
+        return out
+
+    def _write_tip_tactile_obs(self) -> None:
+        inv = 1.0 / float(self._force_scale_for_reward)
+        idx = self._tip_idx
+        f = (self.hand_obj_contact_impulse_per_slot_torch[:, idx]
+             + self.self_impulse_per_slot_torch[:, idx]
+             + self.tbl_impulse_per_slot_torch[:, idx]) * inv
+        b = (f > self._tip_thresh_n).float()
+        if self._tip_flip_p > 0.0:
+            b = torch.where(torch.rand_like(b) < self._tip_flip_p, 1.0 - b, b)
+        if self._tip_delay_p > 0.0:
+            hold = torch.rand(b.shape[0], 1, device=b.device) < self._tip_delay_p
+            out = torch.where(hold, self._tip_prev, b)
+        else:
+            out = b
+        self._tip_prev.copy_(b)
+        self.obs_torch[:, self._tip_cols] = out
+
     def _setup_student_buffers(self) -> None:
         """Partial-view computer + sensor masking caches + obs-driven stage machine."""
         cfg_tr    = self.sampled_env.overall_cfg.Training
@@ -257,6 +336,7 @@ class GraspingStudent(GraspingCore):
         self._contact_c0, self._contact_w = self._resolve_contact_cols()
         self._contact_cache_wp = wp.zeros(
             (self.NWORLD, max(int(self._contact_w), 1)), dtype=float, device=self.device)
+        self._setup_tip_tactile(cfg_tr)
         self._drop_ep_step = bool(getattr(cfg_tr, "student_drop_ep_step", self.STUDENT_DROP_EP_STEP))
         if self._drop_ep_step:
             _terms = {nm: (s, e) for nm, s, e in self.obs_term_layout}
@@ -511,6 +591,9 @@ class GraspingStudent(GraspingCore):
                 inputs=[self.obs_wp, int(self._contact_c0), int(self._contact_w),
                         self._contact_cache_wp],
             )
+            # opt-in: refill only the fingertip bool columns with tactile-sensor semantics
+            if getattr(self, "_tip_on", False):
+                self._write_tip_tactile_obs()
         # frozen initial partial view (capture flagged worlds) → visibility mask
         if self._pv_freeze:
             self.pv.capture_masked(self.transformed_pcd_wp, self._pv_capture_mask_wp)

@@ -93,6 +93,14 @@ class EvalVideoRecorder:
         h = self.h
         h.snapshot_train_state()
         frames = []
+        # arm-in-loop base placement randomisation: the GPU model holds a different
+        # root body pose per world → mirror it into the CPU render model per world
+        _dr_root = getattr(h, "_arm_dr_root", None) if getattr(h, "_arm_dr_keep", None) is not None else None
+        _dr_bp = _dr_bq = _dr_orig = None
+        if _dr_root is not None:
+            _dr_bp = h._arm_dr_keep[0][:, _dr_root].cpu().numpy()
+            _dr_bq = h._arm_dr_keep[1][:, _dr_root].cpu().numpy()
+            _dr_orig = (self._model.body_pos[_dr_root].copy(), self._model.body_quat[_dr_root].copy())
         try:
             obs = h.reset()
             qadr = None
@@ -106,6 +114,9 @@ class EvalVideoRecorder:
                 tiles = []
                 for w in range(self.n_worlds):
                     self._data.qpos[:qadr] = qpos[w, :qadr]
+                    if _dr_root is not None:
+                        self._model.body_pos[_dr_root] = _dr_bp[w]
+                        self._model.body_quat[_dr_root] = _dr_bq[w]
                     mujoco.mj_forward(self._model, self._data)
                     self._renderer.update_scene(self._data, self._cam)
                     tiles.append(self._renderer.render())
@@ -114,6 +125,8 @@ class EvalVideoRecorder:
             print(f"[eval-video] capture failed ({type(e).__name__}: {e}) → skipping this round")
             frames = []
         finally:
+            if _dr_orig is not None:
+                self._model.body_pos[_dr_root], self._model.body_quat[_dr_root] = _dr_orig
             h.restore_train_state()
 
         if not frames:

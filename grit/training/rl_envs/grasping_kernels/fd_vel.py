@@ -554,6 +554,36 @@ def _stage_action_jax_gate_kernel(
 
 
 @wp.kernel
+def _lift_z_cap_kernel(
+    action:        wp.array(dtype=float,    ndim=2),  # type: ignore (NWORLD, action_dim) — modified IN PLACE
+    xpos:          wp.array(dtype=wp.vec3,  ndim=2),  # type: ignore (NWORLD, nbody)
+    xmat:          wp.array(dtype=wp.mat33, ndim=2),  # type: ignore (NWORLD, nbody)
+    obj_p_init:    wp.array(dtype=float,    ndim=2),  # type: ignore (NWORLD, 3)
+    obj_body_id:   int,
+    wrist_body_id: int,
+    xyz_off:       int,
+    cap_m:         float,
+):
+    """Lift-height cap (``LIFT_Z_CAP_M``; all stages, both lift modes).
+
+    While the object sits at or above ``cap_m`` from its spawn height, strip the
+    world +z component of the wrist Δxyz in the action buffer (policy command or
+    rule lift alike). Lateral / downward motion is untouched, and it re-checks
+    every step, so the object settles at ~cap instead of being carried higher.
+    Used by the arm-in-loop scene to keep the lift inside the arm workspace."""
+    w = wp.tid()
+    if xpos[w, obj_body_id][2] - obj_p_init[w, 2] < cap_m:
+        return
+    R_w = xmat[w, wrist_body_id]
+    d_wld = R_w * wp.vec3(action[w, xyz_off + 0], action[w, xyz_off + 1], action[w, xyz_off + 2])
+    if d_wld[2] > 0.0:
+        d_loc = wp.transpose(R_w) * wp.vec3(d_wld[0], d_wld[1], 0.0)
+        action[w, xyz_off + 0] = d_loc[0]
+        action[w, xyz_off + 1] = d_loc[1]
+        action[w, xyz_off + 2] = d_loc[2]
+
+
+@wp.kernel
 def _stage_wrist_lift_kernel(
     action:        wp.array(dtype=float,    ndim=2),  # type: ignore (NWORLD, action_dim) — modified IN PLACE
     ep_step:       wp.array(dtype=int,      ndim=1),  # type: ignore (NWORLD,) episode step

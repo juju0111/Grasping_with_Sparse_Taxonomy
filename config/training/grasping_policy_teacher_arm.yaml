@@ -1,0 +1,124 @@
+# ══════════════════════════════════════════════════════════════════════
+# grasping_policy_teacher_arm.yaml — grasping teacher with the robot arm in the loop
+#
+#   python scripts/train.py -c grasping_policy_teacher_arm                     # right arm
+#   python scripts/train.py -c grasping_policy_teacher_arm --overrides 'hand_type_list=[left]' \
+#       'Training.arm_ik_null_qpos=[1.33,0.2618,0,-1.96,0,-0.93,0]'            # left arm (mirrored)
+#
+# Hand: ROBOTIS SH5 mounted on the 7-joint FFW arm (see docs/ARM.md).
+# The policy action is unchanged ([Δxyz | Δrot6d | Δfinger]); the wrist target is
+# solved by a batched IK every control tick and tracked by the arm position servos.
+#
+# = grasping_policy_async_best_w_ground_force + the arm scene, sim-to-real
+#   randomisation (base placement, command delay, gravity-compensation error,
+#   object pushes) and the arm observation blocks. Warm-started from the bundled
+#   wrist-only robotis_sh5 teacher: the new obs columns are inserted as zero
+#   input columns, so training starts from the wrist-only behaviour.
+#   Output: output/checkpoints/robotis_sh5_grasping_teacher_arm/
+# ══════════════════════════════════════════════════════════════════════
+defaults:
+  - grasping_policy_async_best_w_ground_force
+  - _self_
+
+using_hand_name_list:
+  - robotis_sh5
+hand_type_list:
+  - right
+
+# Weight-only warm start (obs-extension remap). Set to null to train from scratch.
+load_from: pretrained/robotis_sh5_grasping_teacher
+
+rl_env:
+  finger_scale: 0.3
+
+Training:
+  # ── scene ───────────────────────────────────────────────────────────
+  arm_in_loop: true                       # load the hand config's hand_arm_xml_path (arm + hand MJCF)
+  with_table: true
+  table_xml_path: table/base_table_stiff.xml
+  table_offset: [-0.18, 0.0, 0.0]         # push the table away from the robot → base stays off the table
+
+  # ── IK / arm control loop ───────────────────────────────────────────
+  arm_ik_mode: partial_step               # dls | partial_step (streaming-controller-like)
+  arm_ik_iters: 4
+  arm_ik_limit_probe_deg: 5
+  arm_ctrl_hz: 100                        # arm control loop inside the policy tick (0 = once per tick)
+  arm_home_qpos:    [1.33,  0.0,    0.0, -1.96, 0.0, -0.93, 0.0]
+  arm_ik_null_qpos: [1.33, -0.2618, 0.0, -1.96, 0.0, -0.93, 0.0]   # nullspace target kept off the joint-2 limit
+  arm_gravcomp: actuator                  # hand-weight feedforward on the arm servos
+  arm_gravcomp_dr: 0.2                    # ± compensation error per episode
+
+  # ── reset: bank of reachable arm postures facing the object ─────────
+  arm_reset_joint_noise: 0.05
+  arm_bank_home_range: 1.0                # rad around arm_home_qpos (null = full joint range)
+  arm_bank_uniform_in_limits: true
+  arm_bank_samples: 6000000
+  arm_bank_max: 600000
+  arm_bank_dist: [0.15, 0.30]
+  arm_bank_tol: 0.05
+  arm_bank_max_h: 0.30
+  arm_bank_inward_min: 0.5
+  arm_bank_down_min: 0.8
+  arm_bank_forward_min: 0.5
+  arm_bank_diag_down_min: 0.4
+  arm_bank_elbow_dz_max: -0.05
+  arm_bank_prefer_far_high: 1.5
+  arm_bank_nearest_fallback_m: 0.3
+
+  # ── sim-to-real randomisation ───────────────────────────────────────
+  arm_base_dr_xy: 0.10                    # robot base placement, fixed per world
+  arm_base_dr_z: 0.07
+  arm_base_dr_yaw_deg: 15.0
+  ctrl_delay_arm_s: 0.073                 # identified transport delays (see ffw_sh5_sysid.xml)
+  ctrl_delay_hand_s: 0.065
+  ctrl_delay_dr_s: 0.04
+  obj_perturb_prob: 0.1                   # pushes on the held object
+  obj_perturb_ticks: 2
+  obj_perturb_mg: [1.0, 3.0]
+  obj_perturb_lever: [0.03, 0.10]
+  obj_perturb_min_lift: 0.03
+
+  # ── observation blocks (appended to the core obs) ───────────────────
+  arm_state_obs: true                     # wrist tracking error 6 + joint-limit proximity 7
+  act_hist_obs_k: 4                       # last 4 actions
+  wrist_hist_obs_k: 4                     # last 4 wrist poses (current wrist frame)
+
+  # ── action smoothing / shaping ──────────────────────────────────────
+  wrist_action_ema: 0.6
+  wrist_action_rate_w: 3.0
+  pregrasp_open_w: 0.3
+  pregrasp_open_dist: [0.03, 0.12]
+  pregrasp_open_theta0: 0.35
+
+training:
+  total_new_steps: 8.0e+7
+  n_evals: 160
+
+handler:
+  reward_tracking:
+    W_MIMIC: 0.1
+    W_MIMIC_NAIVE: 0.05
+  reward_lagrangian:
+    LAG_CONSTRAINTS:
+      W_TABLE_CONTACT: [raw_table_contact_w, 0.006, 80.0]
+      W_TABLE_IMPULSE: [raw_table_impulse_w, 0.002, 80.0]
+      W_SELF_COLL:     [raw_self_contact_w, 0.03, 8.0]
+      W_SELF_IMPULSE:  [raw_self_impulse_w, 0.005, 8.0]
+  reward_penalty:
+    W_OBJ_TABLE_FORCE: 20.0
+  curriculum:
+    ANTIGRAV_ALPHA: 0.0
+    reward:                               # warm start → no reward-weight ramps
+      W_MIMIC: null
+      W_MIMIC_NAIVE: null
+      W_OBJ_TABLE_FORCE: null
+  action_shaping:
+    LIFT_Z_CAP_M: 0.10                    # keep the lift inside the arm workspace
+
+wandb:
+  enabled: false
+  entity: null
+  name_template: '{save_dir_name}'
+
+output:
+  run_tag: arm
