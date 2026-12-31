@@ -254,10 +254,13 @@ with [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp).
 If you use this code or the pretrained policies, please cite:
 
 ```bibtex
-@article{park2026learning,
+@inproceedings{park2026grit,
   title={Learning Dexterous Grasping from Sparse Taxonomy Guidance},
-  author={Park, Juhan and Yoon, Taerim and Kim, Seungmin and Kim, Joong-Gil and Ye, Wontae and Park, Jeongeun and Chai, Yoonbyung and Cho, Geonwoo and Cho, Geunwoo and Kim, Dohyeong and others},
-  journal={arXiv preprint arXiv:2604.04138},
-  year={2026}
+  author={Park, Juhan and Yoon, Taerim and Kim, Seungmin and Kim, Joong-Gil and Ye, Wontae and Park, Jeongeun and Chai, Yoonbyung and Cho, Geonwoo and Cho, Geunwoo and Kim, Dohyeong and Lee, Kyungjae and Kim, Yong-Jae and Choi, Sungjoon},
+  booktitle={2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  pages={12544--12551},
+  year={2026},
+  organization={IEEE},
+  doi={10.1109/IROS61738.2026.11776676}
 }
 ```
